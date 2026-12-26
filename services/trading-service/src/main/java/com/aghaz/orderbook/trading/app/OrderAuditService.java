@@ -1,5 +1,6 @@
 package com.aghaz.orderbook.trading.app;
 
+import com.aghaz.orderbook.trading.domain.CancelReason;
 import com.aghaz.orderbook.trading.infra.entity.LimitOrderEntity;
 import com.aghaz.orderbook.trading.infra.entity.OrderAuditLogEntity;
 import com.aghaz.orderbook.trading.infra.repo.OrderAuditLogRepo;
@@ -36,6 +37,11 @@ public class OrderAuditService {
     }
 
     @Transactional
+    public void recordRemainderCancelled(LimitOrderEntity order, long quantity) {
+        String why = order.getCancelReason() == CancelReason.SELF_TRADE ? "the next order in line was your own" : "nothing was left to trade with";
+        record(order, "CANCELLED", "Remaining quantity=%d cancelled: %s".formatted(quantity, why));
+    }
+
     public void recordFill(LimitOrderEntity order, long fillQty) {
         String eventType = order.getStatus().name();
         String message = order.getStatus().name().equals("FILLED")

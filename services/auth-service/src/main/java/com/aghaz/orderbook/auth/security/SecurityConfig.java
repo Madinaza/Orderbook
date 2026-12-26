@@ -28,8 +28,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                        .anyRequest().permitAll()
+                        .requestMatchers("/actuator/health", "/.well-known/jwks.json").permitAll()
+                        .anyRequest().denyAll()
                 )
                 .build();
     }

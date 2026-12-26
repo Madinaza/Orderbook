@@ -8,7 +8,7 @@ import com.aghaz.orderbook.trading.infra.entity.TradeFillEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
@@ -75,10 +75,11 @@ class TradingRepositoriesIntegrationTest {
 
     @Test
     void tradeFillRepo_shouldReturnTradesByInstrumentAndTrader() {
+        long[] ids = java.util.stream.LongStream.rangeClosed(1, 4).map(trader -> limitOrderRepo.save(LimitOrderEntity.place(trader, trader < 3 ? "AAPL" : "MSFT", Side.BUY, OrderType.LIMIT, new BigDecimal("100.00"), 10)).getId()).toArray();
         tradeFillRepo.save(new TradeFillEntity(
                 "AAPL",
-                10L,
-                20L,
+                ids[0],
+                ids[1],
                 1L,
                 2L,
                 new BigDecimal("100.00"),
@@ -88,8 +89,8 @@ class TradingRepositoriesIntegrationTest {
 
         tradeFillRepo.save(new TradeFillEntity(
                 "MSFT",
-                11L,
-                21L,
+                ids[2],
+                ids[3],
                 3L,
                 4L,
                 new BigDecimal("200.00"),

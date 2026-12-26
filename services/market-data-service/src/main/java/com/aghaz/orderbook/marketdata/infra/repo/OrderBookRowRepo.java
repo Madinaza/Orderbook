@@ -8,11 +8,11 @@ import java.util.List;
 
 public interface OrderBookRowRepo extends JpaRepository<OrderBookRowEntity, Long> {
 
-    List<OrderBookRowEntity> findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceDescCreatedAtAsc(
+    List<OrderBookRowEntity> findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceDescPriorityAsc(
             String instrument, String side, Collection<String> statuses
     );
 
-    List<OrderBookRowEntity> findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceAscCreatedAtAsc(
+    List<OrderBookRowEntity> findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceAscPriorityAsc(
             String instrument, String side, Collection<String> statuses
     );
 }

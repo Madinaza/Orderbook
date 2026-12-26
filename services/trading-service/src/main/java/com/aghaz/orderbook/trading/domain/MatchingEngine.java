@@ -14,6 +14,7 @@ import java.util.Optional;
  * - LIMIT orders only trade when prices cross
  * - MARKET orders consume available liquidity until exhausted or book empty
  * - Resting LIMIT orders remain in the book if not fully filled
+ * - Nobody trades with themselves: what is left of the incoming order is cancelled
  */
 public final class MatchingEngine {
 
@@ -49,6 +50,12 @@ public final class MatchingEngine {
                 break;
             }
 
+            // Skipping to the next order would jump the queue, so the newer order gives way instead.
+            if (resting.traderId() == incoming.traderId()) {
+                incoming.stopBeforeSelfTrade();
+                break;
+            }
+
             long fillQty = Math.min(incoming.openQty(), resting.openQty());
 
             incoming.applyFill(fillQty);
@@ -77,7 +84,7 @@ public final class MatchingEngine {
             }
         }
 
-        if (incoming.openQty() > 0 && incoming.priceIntent() instanceof PriceIntent.Limit) {
+        if (incoming.isLive() && incoming.priceIntent() instanceof PriceIntent.Limit) {
             book.addResting(incoming);
         }
 

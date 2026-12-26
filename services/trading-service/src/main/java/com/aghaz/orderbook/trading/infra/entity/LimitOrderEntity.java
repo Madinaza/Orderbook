@@ -1,5 +1,6 @@
 package com.aghaz.orderbook.trading.infra.entity;
 
+import com.aghaz.orderbook.trading.domain.CancelReason;
 import com.aghaz.orderbook.trading.domain.OrderStatus;
 import com.aghaz.orderbook.trading.domain.OrderType;
 import com.aghaz.orderbook.trading.domain.Side;
@@ -54,6 +55,17 @@ public class LimitOrderEntity {
     @Column(name = "open_qty", nullable = false)
     private long openQty;
 
+    @Column(name = "filled_qty", nullable = false)
+    private long filledQty;
+
+    /** Lower is served first among orders at the same price. */
+    @Column(nullable = false)
+    private long priority;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancel_reason", length = 24)
+    private CancelReason cancelReason;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 24)
     private OrderStatus status;
@@ -73,10 +85,14 @@ public class LimitOrderEntity {
                                          OrderType orderType,
                                          BigDecimal limitPrice,
                                          long quantity) {
+        return place(traderId, instrument, side, orderType, limitPrice, quantity, null);
+    }
+
+    public static LimitOrderEntity place(long traderId, String instrument, Side side, OrderType orderType, BigDecimal limitPrice, long quantity, String clientOrderId) {
         validateForCreate(instrument, side, orderType, limitPrice, quantity);
 
         LimitOrderEntity entity = new LimitOrderEntity();
-        entity.clientOrderId = UUID.randomUUID().toString();
+        entity.clientOrderId = clientOrderId == null || clientOrderId.isBlank() ? UUID.randomUUID().toString() : clientOrderId;
         entity.traderId = traderId;
         entity.instrument = instrument.trim().toUpperCase();
         entity.side = side;
@@ -95,7 +111,7 @@ public class LimitOrderEntity {
     }
 
     public long filledQty() {
-        return originalQty - openQty;
+        return filledQty;
     }
 
     public void cancel() {
@@ -106,9 +122,23 @@ public class LimitOrderEntity {
             throw new IllegalStateException("Only live orders can be cancelled.");
         }
 
+        cancel(CancelReason.REQUESTED);
+    }
+
+    public void cancel(CancelReason reason) {
         this.status = OrderStatus.CANCELLED;
         this.openQty = 0;
+        this.cancelReason = reason;
         touch();
+    }
+
+    public void queueAt(long priority) {
+        this.priority = priority;
+    }
+
+    /** A better or unchanged place in the queue has to be earned: only asking for less at the same price keeps it. */
+    public boolean losesPriority(BigDecimal newPrice, long newQuantity) {
+        return limitPrice.compareTo(newPrice) != 0 || newQuantity > originalQty;
     }
 
     /**
@@ -156,6 +186,7 @@ public class LimitOrderEntity {
         }
 
         this.openQty -= fillQty;
+        this.filledQty += fillQty;
         this.status = (this.openQty == 0) ? OrderStatus.FILLED : OrderStatus.PARTIALLY_FILLED;
         touch();
     }

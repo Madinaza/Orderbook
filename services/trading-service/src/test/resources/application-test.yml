@@ -1,31 +1,11 @@
+# A throwaway PostgreSQL in a container, built by the real migrations.
 spring:
   datasource:
-    url: jdbc:h2:mem:tradingdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false
-    username: sa
-    password:
-    driver-class-name: org.h2.Driver
-
-  jpa:
-    hibernate:
-      ddl-auto: create-drop
-    open-in-view: false
-
-  flyway:
-    enabled: false
-
-  kafka:
-    listener:
-      auto-startup: false
-
-eureka:
-  client:
-    enabled: false
-    register-with-eureka: false
-    fetch-registry: false
-
+    url: jdbc:tc:postgresql:18-alpine:///trading?TC_DAEMON=true
+    username: test
+    password: test
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+  flyway.locations: classpath:db/migration,classpath:db/testdata
 app:
-  security:
-    jwt:
-      secret: "TEST_SECRET_CHANGE_ME_123456789012345678901234567890"
-  kafka:
-    enabled: false
+  kafka.enabled: false
+  seed.enabled: false

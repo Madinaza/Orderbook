@@ -14,17 +14,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
      */
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("*"); // demo-friendly; lock down for production
-        // Optional SockJS fallback:
-        registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("*")
-                .withSockJS();
+        // Only pages from the same address may connect, which is the default.
+        registry.addEndpoint("/ws");
     }
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker("/topic");     // simple in-memory broker (good for assignment)
+        registry.enableSimpleBroker("/topic");     // simple in-memory broker
         registry.setApplicationDestinationPrefixes("/app");
     }
 }

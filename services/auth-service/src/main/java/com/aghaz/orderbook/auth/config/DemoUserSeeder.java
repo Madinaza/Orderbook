@@ -7,21 +7,22 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Configuration
-@Profile("dev")
 public class DemoUserSeeder {
 
     private static final Logger log = LoggerFactory.getLogger(DemoUserSeeder.class);
 
     @Bean
     @Transactional
-    ApplicationRunner seedDemoUsers(TraderAccountRepo traderAccountRepo, PasswordEncoder passwordEncoder) {
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty("app.seed.enabled")
+    ApplicationRunner seedDemoUsers(TraderAccountRepo traderAccountRepo, PasswordEncoder passwordEncoder, @Value("${app.seed.password:}") String password) {
+        if (password.length() < 12) throw new IllegalStateException("app.seed.password needs at least 12 characters.");
         return args -> {
             List<String> usernames = List.of(
                     "demo_trader_1",
@@ -43,14 +44,14 @@ public class DemoUserSeeder {
 
                 traderAccountRepo.save(new TraderAccountEntity(
                         username,
-                        passwordEncoder.encode("password123"),
+                        passwordEncoder.encode(password),
                         role
                 ));
 
                 created++;
             }
 
-            log.info("Demo user seeding complete. created={}, defaultPassword=password123", created);
+            log.info("Created {} demo users.", created);
         };
     }
 }

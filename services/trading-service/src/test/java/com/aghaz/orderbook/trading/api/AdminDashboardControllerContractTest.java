@@ -4,10 +4,11 @@ import com.aghaz.orderbook.trading.app.AdminDashboardQueryService;
 import com.aghaz.orderbook.trading.app.AdminRoutingService;
 import com.aghaz.orderbook.trading.dto.admin.AdminDashboardResponse;
 import com.aghaz.orderbook.trading.dto.admin.InstrumentSummaryRow;
-import com.aghaz.orderbook.trading.security.JwtTokenService;
+import com.aghaz.orderbook.trading.Tokens;
+import org.springframework.security.oauth2.jwt.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,12 +35,11 @@ class AdminDashboardControllerContractTest {
     AdminRoutingService adminRoutingService;
 
     @MockitoBean
-    JwtTokenService jwtTokenService;
+    JwtDecoder jwtDecoder;
 
     @Test
     void summary_shouldReturnExpandedContract() throws Exception {
-        when(jwtTokenService.readTraderId("admin-token")).thenReturn(99L);
-        when(jwtTokenService.readRoles("admin-token")).thenReturn(List.of("ROLE_ADMIN"));
+        when(jwtDecoder.decode("admin-token")).thenReturn(Tokens.of(99, "ROLE_ADMIN"));
 
         AdminDashboardResponse response = new AdminDashboardResponse(
                 100,

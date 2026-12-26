@@ -78,11 +78,7 @@ public class OrderController {
         return commands.replace(traderId, id, req);
     }
 
-    private long traderId(Authentication auth) {
-        Object p = auth.getPrincipal();
-        if (p instanceof Long l) return l;
-        if (p instanceof Integer i) return i.longValue();
-        if (p instanceof String s) return Long.parseLong(s);
-        throw new IllegalStateException("Unexpected principal type: " + p);
+    private static long traderId(Authentication auth) {
+        return Long.parseLong(auth.getName());
     }
 }

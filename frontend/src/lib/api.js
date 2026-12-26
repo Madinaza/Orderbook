@@ -1,7 +1,7 @@
 import { clearToken, getToken } from "./auth";
 import { isTokenExpired } from "./jwt";
 
-const API_BASE = "http://localhost:8080";
+const API_BASE = "";
 
 function buildQuery(params = {}) {
   const search = new URLSearchParams();

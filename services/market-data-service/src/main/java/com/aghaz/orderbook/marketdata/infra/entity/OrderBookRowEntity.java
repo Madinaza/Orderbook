@@ -18,8 +18,8 @@ public class OrderBookRowEntity {
     @Id
     private Long id; // orderId from trading-service
 
-    @Column(name = "trader_id", nullable = false)
-    private long traderId;
+    @Column(nullable = false)
+    private long priority;
 
     @Column(nullable = false, length = 16)
     private String instrument;
@@ -48,20 +48,4 @@ public class OrderBookRowEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    // Custom constructor (if needed)
-    public OrderBookRowEntity(Long id, long traderId, String instrument, String side, String orderType,
-                              BigDecimal limitPrice, long originalQty, long openQty, String status,
-                              Instant createdAt, Instant updatedAt) {
-        this.id = id;
-        this.traderId = traderId;
-        this.instrument = instrument;
-        this.side = side;
-        this.orderType = orderType;
-        this.limitPrice = limitPrice;
-        this.originalQty = originalQty;
-        this.openQty = openQty;
-        this.status = status;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-    }
 }

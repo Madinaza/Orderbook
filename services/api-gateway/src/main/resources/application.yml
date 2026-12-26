@@ -4,52 +4,16 @@ server:
 spring:
   application:
     name: api-gateway
-  cloud:
-    gateway:
-      server:
-        webflux:
-          routes:
-            - id: auth
-              uri: http://auth-service:8081
-              predicates:
-                - Path=/api/auth/**
+  cloud.gateway.server.webmvc:
+    routes: # the first match wins, so /api/trades/mine goes to the trading service
+      - id: auth
+        uri: ${AUTH_URL:http://localhost:8081}
+        predicates: ["Path=/api/auth/**"]
+      - id: trading
+        uri: ${TRADING_URL:http://localhost:8082}
+        predicates: ["Path=/api/orders/**,/api/admin/**,/api/system/**,/api/instruments,/api/trades/mine"]
+      - id: market
+        uri: ${MARKET_URL:http://localhost:8083}
+        predicates: ["Path=/api/orderbook/**,/api/trades/**"]
 
-            - id: trading-orders
-              uri: http://trading-service:8082
-              predicates:
-                - Path=/api/orders/**
-
-            - id: trading-admin
-              uri: http://trading-service:8082
-              predicates:
-                - Path=/api/admin/**
-
-            - id: trading-system
-              uri: http://trading-service:8082
-              predicates:
-                - Path=/api/system/**
-
-            - id: trading-my-trades
-              uri: http://trading-service:8082
-              predicates:
-                - Path=/api/trades/mine
-
-            - id: market-orderbook
-              uri: http://market-data-service:8083
-              predicates:
-                - Path=/api/orderbook/**
-
-            - id: market-trades
-              uri: http://market-data-service:8083
-              predicates:
-                - Path=/api/trades/**
-
-eureka:
-  client:
-    enabled: false
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
+management.endpoints.web.exposure.include: health

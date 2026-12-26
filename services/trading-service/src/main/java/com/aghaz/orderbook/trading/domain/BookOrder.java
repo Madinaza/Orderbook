@@ -76,6 +76,15 @@ public final class BookOrder {
         return status == OrderStatus.NEW || status == OrderStatus.PARTIALLY_FILLED;
     }
 
+    /** Stops matching because the next order in line has the same owner. */
+    void stopBeforeSelfTrade() {
+        status = OrderStatus.CANCELLED;
+    }
+
+    public boolean stoppedBeforeSelfTrade() {
+        return status == OrderStatus.CANCELLED;
+    }
+
     public void applyFill(long fillQty) {
         if (fillQty <= 0) {
             return;

@@ -35,4 +35,11 @@ build/
 .vscode/
 
 ### Mac OS ###
+.DS_Store.env
+
+.env
+node_modules/
+dist/
+.idea/
 .DS_Store
+.elite/

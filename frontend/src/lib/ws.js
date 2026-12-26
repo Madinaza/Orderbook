@@ -1,6 +1,6 @@
 import { Client } from "@stomp/stompjs";
 
-const RAW_WS_BASE = import.meta.env.VITE_WS_BASE_URL || "ws://localhost:8083/ws";
+const RAW_WS_BASE = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
 const WS_BASE = RAW_WS_BASE.replace(/\/$/, "");
 
 function normalizeInstrument(instrument) {
