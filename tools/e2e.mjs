@@ -1,5 +1,6 @@
 /** Checks the running system from the outside: nginx, gateway, services, Kafka, WebSocket. node tools/e2e.mjs [baseUrl]
  *  Uses new traders and prices far from the market, and cancels what it leaves open. */
+import { existsSync, readFileSync } from 'node:fs'
 const base = (process.argv[2] ?? 'http://localhost:8070').replace(/\/$/, '')
 let failed = 0
 const check = (name, ok, info = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(info)) }
@@ -9,6 +10,8 @@ const tag = Date.now().toString(36), password = `e2e-${crypto.randomUUID()}`
 const trader = async (n) => { const username = `e2e_${n}_${tag}`; const r = await call('POST', '/api/auth/register', null, { username, password }); const l = await call('POST', '/api/auth/login', null, { username, password }); return l.body?.accessToken ?? l.body?.token ?? r.body?.token }
 const [ann, bob] = await Promise.all([trader('ann'), trader('bob')])
 check('two traders register and sign in', ann && bob, { ann: !!ann, bob: !!bob })
+const seed = existsSync('.env') && readFileSync('.env', 'utf8').match(/^SEED_PASSWORD=(.+)$/m)?.[1]
+if (seed) check('a demo user signs in', (await call('POST', '/api/auth/login', null, { username: 'demo_trader_1', password: seed })).status === 200)
 const instruments = (await call('GET', '/api/instruments')).body
 check('six instruments are listed', instruments?.length >= 6 && instruments.some((i) => i.symbol === 'CORK'), instruments)
 check('the market has opening orders', (await until(async () => (await call('GET', '/api/orderbook/CORK')).body?.bids?.length > 0)) === true)
