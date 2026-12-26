@@ -64,7 +64,7 @@ function World() {
     const s = S(), shot = shotOf(s.place.page), row = drive(camera as THREE.PerspectiveCamera, shot, size.width, size.height, dt, s.reduced)
     paint(rig.at); scene.background = sky.set(between(rig.at).sky)
     if (sun.current) { const x = Math.round(rig.at * W * 8) / 8; sun.current.target.position.set(x, 1, -2.7); sun.current.position.copy(sun.current.target.position).addScaledVector(SUN, -12); sun.current.target.updateMatrixWorld() }
-    if (dof.current) { dof.current.target = focus.set(rig.at * W, 1.2, -1.9); dof.current.bokehScale = THREE.MathUtils.damp(dof.current.bokehScale, shot === 'room' ? 2.4 : 0, 4, dt) }
+    if (dof.current) { dof.current.target = focus.set(rig.at * W, 1.1, -TABLE.front); dof.current.bokehScale = THREE.MathUtils.damp(dof.current.bokehScale, shot === 'room' ? 3 : 0, 4, dt) }
     // The room we are in first, then its neighbours, then the rest if the whole row is shown.
     const here = Math.round(rig.at), next = shot === 'row' || row > 0.02 ? WORLDS.map((_, i) => i) : [here, here + 1, here - 1].filter((i) => i >= 0 && i < WORLDS.length)
     if (next.some((i) => !wanted.includes(i))) { const add = next.find((i) => !wanted.includes(i))!; setWanted([...wanted, add]) }
@@ -75,7 +75,7 @@ function World() {
       {digits && wanted.map((i) => <Room key={i} index={i} digits={digits} />)}
       {high && (
         <EffectComposer multisampling={4} enableNormalPass={false}>
-          <DepthOfField ref={dof} focusDistance={0} focalLength={0.02} bokehScale={0} resolutionScale={0.5} />
+          <DepthOfField ref={dof} worldFocusRange={15} bokehScale={0} resolutionScale={0.5} />
           <Whip />
           <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         </EffectComposer>

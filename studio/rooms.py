@@ -49,11 +49,26 @@ def cyl(x, y, z0, z1, r, m, col, seg=96, bevel=.03, rot=None):
     if rot: o.rotation_euler = rot; bpy.ops.object.transform_apply(rotation=True)
     if bevel: b = o.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = 3; b.angle_limit = .6; bpy.ops.object.modifier_apply(modifier='b')
     bpy.ops.object.shade_smooth_by_angle(angle=.6); return add(o, m, col)
-def ball(x, y, z, r, m, col, sub=5): bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=r, location=(x, y, z)); o = bpy.context.object; bpy.ops.object.shade_smooth(); return add(o, m, col)
+def ball(x, y, z, r, m, col, sub=5): bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=r, location=(x, y, z)); o = bpy.context.object; bpy.ops.object.shade_smooth(); lay(o); return add(o, m, col)
 def rough_up(o, strength, size, seed=0, kind='CLOUDS'):
     t = bpy.data.textures.new('t', kind); t.noise_scale = size
     if kind == 'VORONOI': t.distance_metric = 'DISTANCE'
     d = o.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = strength; d.texture_coords = 'GLOBAL'; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d'); return o
+def slices(o, n):
+    """Cuts the long faces of a cone into even ones. Long ones cast stripes of shadow on themselves."""
+    import bmesh
+    b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.subdivide_edges(b, edges=[e for e in b.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > .01], cuts=n, use_grid_fill=True); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(o.data); b.free()
+def lay(o):
+    """Unrolls a plain cone or ball. Done before the surface is made rough: afterwards folds would lie on top of each other."""
+    bpy.context.view_layer.update(); vs = [o.matrix_world @ v.co for v in o.data.vertices]; mx = sum(v.x for v in vs) / len(vs); my = sum(v.y for v in vs) / len(vs); z0 = min(v.z for v in vs); rad = (max(v.x for v in vs) - min(v.x for v in vs)) / 2
+    uv = o.data.uv_layers.active or o.data.uv_layers.new()
+    for f in o.data.polygons:   # a face across the seam stays in one piece instead of being pulled over the whole sheet
+        first = None
+        for k in f.loop_indices:
+            v = vs[o.data.loops[k].vertex_index]; a = math.atan2(v.x - mx, -(v.y - my)); first = a if first is None else first
+            if a - first > math.pi: a -= 2 * math.pi
+            if first - a > math.pi: a += 2 * math.pi
+            uv.data[k].uv = (a * rad * .8, (v.z - z0) * 1.15)
 def cut(o, shape, x, z, s, y0=None):
     """Cuts an opening through a dividing wall, seen along x."""
     y = (D * .5) if y0 is None else y0
@@ -108,9 +123,9 @@ for i, (name, wall, floor, table, letter, lacquer) in enumerate(ROOMS):
     # the table
     box(cx - PX, cx + PX, PY0, PY1, 0, PZ, mt, col, bevel=.05)
     def cone(x, y, r, h, small, big, grain):
-        bpy.ops.mesh.primitive_cone_add(vertices=180, radius1=r, radius2=.03, depth=h, location=(x, y, h / 2)); o = bpy.context.object; m = o.modifiers.new('s', 'SUBSURF'); m.levels = 5; m.subdivision_type = 'SIMPLE'; bpy.ops.object.modifier_apply(modifier='s'); rough_up(o, small, grain); rough_up(o, big, r * .7); bpy.ops.object.shade_smooth(); return add(o, raw, col)
+        bpy.ops.mesh.primitive_cone_add(vertices=150, radius1=r, radius2=.03, depth=h, end_fill_type='NOTHING', location=(x, y, h / 2)); o = bpy.context.object; slices(o, round(math.hypot(r, h) / (6.283 * r / 150) * .8)); lay(o); rough_up(o, small, grain); rough_up(o, big, r * .7); bpy.ops.object.shade_smooth(); return add(o, raw, col)
     if name == 'Salt':
-        cone(cx + 4.0, 6.5, 2.7, 3.3, .2, .5, .2)
+        cone(cx + 4.0, 6.5, 2.7, 3.3, .1, .32, .2)
         for k in range(16): a = random.uniform(3.2, 6.2); q = random.uniform(2.3, 3.1); z = random.uniform(.18, .5); px, py = cx + 4.0 + q * math.cos(a), 6.5 + .8 * q * math.sin(a); box(px - z / 2, px + z / 2, py - z / 2, py + z / 2, 0, z, raw, col, .03)
         cyl(cx - 4.9, 7.0, 0, 4.4, .85, mt, col)
     if name == 'Cork':
@@ -173,13 +188,10 @@ if MODE == 'preview':
 def select(objs, active=None):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.context.view_layer.objects.active = active or objs[0]
 def wrap(o):
-    """One sheet around a pile or a ball, cut open at the back, where nobody looks."""
+    """Cuts a pile or a ball open at the back, where nobody looks."""
     import bmesh
-    b = bmesh.new(); b.from_mesh(o.data); xs = [v.co for v in b.verts]; mx = (min(v.x for v in xs) + max(v.x for v in xs)) / 2; my = (min(v.y for v in xs) + max(v.y for v in xs)) / 2; z0 = min(v.z for v in xs); z1 = max(v.z for v in xs); rad = (max(v.x for v in xs) - min(v.x for v in xs)) / 2
-    bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().y > my + rad * .62], context='FACES'); uv = b.loops.layers.uv.verify()
-    for f in b.faces:
-        for l in f.loops: a = math.atan2(l.vert.co.x - mx, -(l.vert.co.y - my)); l[uv].uv = (a * rad * .8, (l.vert.co.z - z0) * 1.15)
-    b.to_mesh(o.data); b.free()
+    b = bmesh.new(); b.from_mesh(o.data); xs = [v.co for v in b.verts]; my = (min(v.y for v in xs) + max(v.y for v in xs)) / 2; rad = (max(v.x for v in xs) - min(v.x for v in xs)) / 2
+    bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().y > my + rad * .62], context='FACES'); b.to_mesh(o.data); b.free()
 def lighten(o, target):
     n = len(o.data.polygons)
     if n > target: d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = target / n; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='dec')
@@ -205,7 +217,7 @@ if MODE == 'bake':
     for i in ONLY:
         name = ROOMS[i][0]; shiny = {name + 'lacquer'} | ({'Copper'} if name == 'Copper' else set())
         live = [o for o in ROOM[i] if o.data.materials[0].name in shiny]; still = [o for o in ROOM[i] if o not in live]
-        for o in still + live: lighten(o, 5200)
+        for o in still + live: lighten(o, 14000 if o.name.startswith('Cone') else 5200)
         for o in still: drop_unseen(o)
         table = [o for o in still if o.data.materials[0].name == name + 'table']
         for o in still:   # more picture for what is near and looked at

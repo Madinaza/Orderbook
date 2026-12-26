@@ -3,8 +3,8 @@ import { call, type Bar } from '../live/api'
 import { money, useStore } from '../live/store'
 import { when } from './bits'
 
-const SIZE = 25, COUNT = 44, H = 150, VOL = 30
-/** Each bar holds 25 trades. Hollow bars went up, full ones went down. */
+const SIZE = 10, COUNT = 40, H = 150, VOL = 30, ALL = H + VOL + 6
+/** Each bar holds ten trades. Hollow bars went up, full ones went down. */
 export function Chart({ symbol }: { symbol: string }) {
   const [bars, setBars] = useState<Bar[] | null>(null), [at, setAt] = useState<number | null>(null), newest = useStore((s) => s.views[symbol]?.trades[0]?.id)
   const slow = newest === undefined ? 0 : Math.floor(newest / 5)
@@ -15,13 +15,13 @@ export function Chart({ symbol }: { symbol: string }) {
     return { hi, lo, y: (v: number) => ((top - v) / (top - bottom)) * H, v: (n: number) => (n / most) * VOL }
   }, [bars])
   if (!bars || !g) return <div className="chart empty">{bars ? 'The chart starts with the first trades.' : ''}</div>
-  const pitch = 100 / COUNT, x = (i: number) => (i + COUNT - bars.length + 0.5) * pitch, last = bars.at(-1)!, b = at === null ? null : bars[at]
+  const pc = (v: number) => `${(g.y(v) / ALL) * 100}%`, pitch = 100 / COUNT, x = (i: number) => (i + COUNT - bars.length + 0.5) * pitch, last = bars.at(-1)!, b = at === null ? null : bars[at]
   const move = (e: PointerEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(), i = Math.floor(((e.clientX - r.x) / r.width) * COUNT) - (COUNT - bars.length); setAt(i >= 0 && i < bars.length ? i : null) }
   return (
     <figure className="chart">
       <figcaption>{b ? <>{when(b.from)} to {when(b.to)}: opened {money(b.open)}, high {money(b.high)}, low {money(b.low)}, closed {money(b.close)}</> : <>Prices, {SIZE} trades in each bar</>}</figcaption>
       <div className="plot">
-        <svg viewBox={`0 0 100 ${H + VOL + 6}`} preserveAspectRatio="none" onPointerMove={move} onPointerLeave={() => setAt(null)} role="img" aria-label={`Price chart. Highest ${money(g.hi)}, lowest ${money(g.lo)}, now ${money(last.close)}.`}>
+        <svg viewBox={`0 0 100 ${ALL}`} preserveAspectRatio="none" onPointerMove={move} onPointerLeave={() => setAt(null)} role="img" aria-label={`Price chart. Highest ${money(g.hi)}, lowest ${money(g.lo)}, now ${money(last.close)}.`}>
           <line className="nowline" x1="0" x2="100" y1={g.y(last.close)} y2={g.y(last.close)} />
           {bars.map((q, i) => {
             const up = q.close >= q.open, a = g.y(Math.max(q.open, q.close)), h = Math.max(1.5, Math.abs(g.y(q.open) - g.y(q.close)))
@@ -34,7 +34,7 @@ export function Chart({ symbol }: { symbol: string }) {
             )
           })}
         </svg>
-        <div className="scale" aria-hidden><span style={{ top: g.y(g.hi) }}>{money(g.hi)}</span><span style={{ top: g.y(g.lo) }}>{money(g.lo)}</span><b style={{ top: Math.min(H - 20, Math.max(16, g.y(last.close))) }}>{money(last.close)}</b></div>
+        <div className="scale" aria-hidden>{([g.hi, g.lo] as const).map((v) => Math.abs(g.y(v) - g.y(last.close)) > 19 && <span key={v} style={{ top: pc(v) }}>{money(v)}</span>)}<b style={{ top: pc(last.close) }}>{money(last.close)}</b></div>
       </div>
     </figure>
   )

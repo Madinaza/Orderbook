@@ -121,8 +121,8 @@ public class OrderCommandService {
             touched.add(other);
             settle(order.getSide() == Side.BUY ? order : other, order.getSide() == Side.BUY ? other : order, fill, movements);
             var trade = fills.save(new TradeFillEntity(fill.instrument(), fill.buyOrderId(), fill.sellOrderId(), fill.buyTraderId(), fill.sellTraderId(), fill.price(), fill.quantity(), fill.executedAt()));
-            audit.recordFill(order, fill.quantity());
-            audit.recordFill(other, fill.quantity());
+            audit.recordFill(order, fill.quantity(), fill.price());
+            audit.recordFill(other, fill.quantity(), fill.price());
             events.tradeExecuted(new TradeExecutedEvent(UUID.randomUUID().toString(), trade.getInstrument(), trade.getBuyOrderId(), trade.getSellOrderId(), trade.getPrice(), trade.getQuantity(), order.getSide().name(), trade.getExecutedAt()));
         }
         if (incoming.stoppedBeforeSelfTrade()) cancelRemainder(order, CancelReason.SELF_TRADE, movements);

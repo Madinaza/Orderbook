@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { call, session } from '../live/api'
-import { go, refreshMine, S } from '../live/store'
+import { go, refreshMine, S, useStore } from '../live/store'
 import { rig } from '../scene/state'
 import { WORLDS } from '../worlds'
 
@@ -8,7 +8,7 @@ export async function enterAsGuest() {
   const g = await call<{ token: string }>('POST', '/auth/guest'); session.set(g.token); S().set({ who: session.who() }); await refreshMine()
 }
 export function Enter() {
-  const [make, setMake] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const [make, setMake] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), who = useStore((s) => s.who)
   const inside = () => go(`/${WORLDS[Math.round(rig.want)].symbol.toLowerCase()}`)
   const run = async (f: () => Promise<void>) => { setBusy(true); setError(''); try { await f(); inside() } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -18,6 +18,7 @@ export function Enter() {
       const r = await call<{ token: string }>('POST', '/auth/login', body); session.set(r.token); S().set({ who: session.who() }); await refreshMine()
     })
   }
+  if (who) return <section className="sheet"><h1>You are in</h1><p>You are signed in as {who.name}.</p><button className="button wide" onClick={inside}>Go to the tables</button></section>
   return (
     <section className="sheet">
       <h1>Come in</h1>

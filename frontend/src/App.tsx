@@ -25,7 +25,7 @@ class Safe extends Component<{ children: ReactNode }, { broken: boolean }> {
 function Top() {
   const who = useStore((s) => s.who), page = useStore((s) => s.place.page)
   return (
-    <header className="top">
+    <header className={`top ${page}`}>
       <Link to="/" className="mark">Six Rooms</Link>
       <nav aria-label="Main">
         {who && <><Link to="/wallet" current={page === 'wallet'}>Wallet</Link><Link to="/orders" current={page === 'orders'}>Orders</Link></>}

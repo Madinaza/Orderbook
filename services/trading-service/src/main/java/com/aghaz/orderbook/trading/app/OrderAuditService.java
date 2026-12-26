@@ -1,6 +1,7 @@
 package com.aghaz.orderbook.trading.app;
 
 import com.aghaz.orderbook.trading.domain.CancelReason;
+import com.aghaz.orderbook.trading.domain.Side;
 import com.aghaz.orderbook.trading.infra.entity.LimitOrderEntity;
 import com.aghaz.orderbook.trading.infra.entity.OrderAuditLogEntity;
 import com.aghaz.orderbook.trading.infra.repo.OrderAuditLogRepo;
@@ -26,30 +27,25 @@ public class OrderAuditService {
 
     @Transactional
     public void recordReplaced(LimitOrderEntity order, BigDecimal oldPrice, long oldQty) {
-        String message = "Order replaced from price=%s qty=%d to price=%s qty=%d"
-                .formatted(formatPrice(oldPrice), oldQty, formatPrice(order.getLimitPrice()), order.getOriginalQty());
+        String message = "Changed from %d at %s to %d at %s."
+                .formatted(oldQty, formatPrice(oldPrice), order.getOriginalQty(), formatPrice(order.getLimitPrice()));
         record(order, "REPLACED", message);
     }
 
     @Transactional
     public void recordCancelled(LimitOrderEntity order) {
-        record(order, "CANCELLED", "Order cancelled by trader.");
+        record(order, "CANCELLED", "Cancelled by you.");
     }
 
     @Transactional
     public void recordRemainderCancelled(LimitOrderEntity order, long quantity) {
-        String why = order.getCancelReason() == CancelReason.SELF_TRADE ? "the next order in line was your own" : "nothing was left to trade with";
-        record(order, "CANCELLED", "Remaining quantity=%d cancelled: %s".formatted(quantity, why));
+        String why = order.getCancelReason() == CancelReason.SELF_TRADE ? "the next order in line was your own" : "nobody was left to trade with";
+        record(order, "CANCELLED", "The remaining %d cancelled: %s.".formatted(quantity, why));
     }
 
-    public void recordFill(LimitOrderEntity order, long fillQty) {
-        String eventType = order.getStatus().name();
-        String message = order.getStatus().name().equals("FILLED")
-                ? "Order fully filled. Executed quantity=%d".formatted(fillQty)
-                : "Order partially filled. Executed quantity=%d, remaining quantity=%d"
-                .formatted(fillQty, order.getOpenQty());
-
-        record(order, eventType, message);
+    public void recordFill(LimitOrderEntity order, long quantity, BigDecimal price) {
+        String did = order.getSide() == Side.BUY ? "Bought" : "Sold", rest = order.getOpenQty() == 0 ? "Nothing is left." : order.getOpenQty() + " to go.";
+        record(order, order.getStatus().name(), "%s %d at %s. %s".formatted(did, quantity, formatPrice(price), rest));
     }
 
     private void record(LimitOrderEntity order, String eventType, String message) {
@@ -64,17 +60,10 @@ public class OrderAuditService {
     }
 
     private String buildPlacedMessage(LimitOrderEntity order) {
-        return "Order placed: side=%s, type=%s, instrument=%s, price=%s, quantity=%d"
-                .formatted(
-                        order.getSide().name(),
-                        order.getOrderType().name(),
-                        order.getInstrument(),
-                        formatPrice(order.getLimitPrice()),
-                        order.getOriginalQty()
-                );
+        return "Placed: %s %d at %s.".formatted(order.getSide() == Side.BUY ? "buy" : "sell", order.getOriginalQty(), order.getLimitPrice() == null ? "the best price" : formatPrice(order.getLimitPrice()) + " or better");
     }
 
     private String formatPrice(BigDecimal value) {
-        return value == null ? "MARKET" : value.toPlainString();
+        return value.setScale(Math.max(2, value.stripTrailingZeros().scale())).toPlainString();
     }
 }

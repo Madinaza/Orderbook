@@ -13,7 +13,7 @@ export const WORLDS: readonly World[] = [
   { symbol: 'MARBLE', name: 'Marble', unit: 'slab', units: 'slabs', wall: '#7d1f4b', sky: '#f3c3d8', accent: '#dfe35a', onAccent: '#2b0a1b', ink: '#ffe4ef', panel: '#f8dce8', panel2: '#ecbfd2', text: '#3d0a24', soft: '#7a3355' },
   { symbol: 'WOOL', name: 'Wool', unit: 'fleece', units: 'fleeces', wall: '#f58a78', sky: '#ffe4db', accent: '#1c3fae', onAccent: '#ffffff', ink: '#46100a', panel: '#ffe3da', panel2: '#fbc8ba', text: '#46100a', soft: '#83392c' },
   { symbol: 'INDIGO', name: 'Indigo', unit: 'kilo', units: 'kilos', wall: '#ffb300', sky: '#fff1c4', accent: '#2a1bc0', onAccent: '#ffffff', ink: '#382100', panel: '#ffeab4', panel2: '#ffd873', text: '#382100', soft: '#6f4a00' },
-  { symbol: 'COPPER', name: 'Copper', unit: 'plate', units: 'plates', wall: '#07866d', sky: '#c5f2e4', accent: '#ffb9c0', onAccent: '#03302a', ink: '#e2fff6', panel: '#cdf0e5', panel2: '#a4ddcc', text: '#03302a', soft: '#1f5e50' },
+  { symbol: 'COPPER', name: 'Copper', unit: 'plate', units: 'plates', wall: '#067a63', sky: '#c5f2e4', accent: '#ffb9c0', onAccent: '#03302a', ink: '#e2fff6', panel: '#cdf0e5', panel2: '#a4ddcc', text: '#03302a', soft: '#1f5e50' },
 ]
 export const indexOf = (symbol: string) => WORLDS.findIndex((w) => w.symbol === symbol.toUpperCase())
 
@@ -44,7 +44,10 @@ export function contrast(a: string, b: string) {
 /** Colours of the place between two rooms. The change happens around the dividing wall, not all the way across a room. */
 export function between(position: number) {
   const p = Math.min(WORLDS.length - 1, Math.max(0, position)), i = Math.min(WORLDS.length - 2, Math.floor(p)), t = Math.min(1, Math.max(0, (p - i - 0.36) / 0.28))
-  return Object.fromEntries(KEYS.map((k) => [k, mix(WORLDS[i][k], WORLDS[i + 1][k], t)])) as Record<(typeof KEYS)[number], string>
+  const c = Object.fromEntries(KEYS.map((k) => [k, mix(WORLDS[i][k], WORLDS[i + 1][k], t)])) as Record<(typeof KEYS)[number], string>
+  // Text on buttons goes from white to dark somewhere. It changes at once, where both can be read equally well.
+  c.onAccent = contrast(WORLDS[i].onAccent, c.accent) >= contrast(WORLDS[i + 1].onAccent, c.accent) ? WORLDS[i].onAccent : WORLDS[i + 1].onAccent
+  return c
 }
 let painted = -1
 export function paint(position: number) {

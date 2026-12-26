@@ -135,10 +135,10 @@ export class Book {
   private preview(d: Draft | null, t: number) {
     this.ghost.visible = this.ghostStack.visible = false
     const quantity = Number(d?.quantity), price = Number(d?.price)
-    if (!d || !this.view || !(quantity > 0) || (d.type === 'LIMIT' && !(price > 0))) return
+    if (!d || !this.view || !(quantity > 0)) return
     const ask = d.side === 'SELL', side = ask ? 1 : -1, own = levels(ask ? this.view.asks : this.view.bids), better = (a: number, b: number) => (ask ? a < b : a > b), other = (ask ? this.view.bids : this.view.asks)[0]?.price
     const h = this.height(quantity), mesh = ask ? this.ghost : this.ghostStack; let x: number, z = rowZ(0)
-    if (d.type === 'MARKET' || (other !== undefined && (ask ? price <= other : price >= other))) x = 0
+    if (d.type === 'MARKET' || !(price > 0) || (other !== undefined && (ask ? price <= other : price >= other))) x = 0
     else {
       const i = own.findIndex((l) => !better(l.price, price)), at = i < 0 ? own.length : i
       if (at >= COLUMNS) return

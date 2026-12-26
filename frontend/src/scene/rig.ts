@@ -6,8 +6,8 @@ export type Shot = 'home' | 'room' | 'row'
 interface Pose { x: number; y: number; z: number; d: number; up: number; tan: number; ox: number; oy: number }
 
 function pose(shot: Shot, w: number, h: number): Pose {
-  const s = rig.stage, tall = s.w < s.h * 0.9, tan = Math.tan(((tall ? 40 : 32) * Math.PI) / 360), aspect = s.w / s.h
-  const [half, halfHigh, y, z, up] = shot === 'home' ? (tall ? [3.5, 4, 2.9, -2, 0.07] : [6.35, 3.75, 2.95, -2, 0.05]) : shot === 'room' ? (tall ? [2.75, 1.55, 1.45, -2, 0.36] : [4.75, 1.9, 1.75, -2, 0.27]) : [W * 3.12, 4, 3, -2, 0.06]
+  const s = rig.stage, tall = s.w < s.h * 0.9 && shot !== 'row', tan = Math.tan(((shot === 'row' ? 9 : tall ? 40 : 32) * Math.PI) / 360), aspect = s.w / s.h
+  const [half, halfHigh, y, z, up] = shot === 'home' ? (tall ? [3.5, 4, 2.9, -2, 0.07] : [6.35, 3.75, 2.95, -2, 0.05]) : shot === 'room' ? (tall ? [2.75, 1.7, 1.75, -2, 0.3] : [4.95, 2.4, 2.55, -2, 0.23]) : [W * 3.08, 4, 3.1, -1, 0.07]
   return { x: shot === 'row' ? W * 2.5 : 0, y, z, d: Math.max(halfHigh / tan, half / (tan * aspect)), up, tan: (tan * h) / s.h, ox: w / 2 - (s.x + s.w / 2), oy: h / 2 - (s.y + s.h / 2) }
 }
 let now: Pose | null = null, row = 0
