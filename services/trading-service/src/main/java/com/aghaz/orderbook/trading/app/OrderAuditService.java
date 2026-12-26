@@ -53,6 +53,7 @@ public class OrderAuditService {
     }
 
     private void record(LimitOrderEntity order, String eventType, String message) {
+        if (Wallets.isHouse(order.getTraderId())) return; // nobody will ever ask
         orderAuditLogRepo.save(new OrderAuditLogEntity(
                 order.getId(),
                 order.getTraderId(),

@@ -31,7 +31,7 @@ class TradingCorrectnessTest {
 
     @BeforeEach
     void empty() {
-        jdbc.execute("truncate order_audit_log, trade_fill, limit_order, outbox_event restart identity cascade");
+        jdbc.execute("truncate order_audit_log, trade_fill, limit_order, outbox_event, wallet, wallet_opening restart identity cascade");
     }
 
     long limit(long trader, Side side, String price, long quantity) {
@@ -194,5 +194,94 @@ class TradingCorrectnessTest {
         limit(1, SELL, "10", 5);
         limit(2, BUY, "10", 5);
         assertThat(jdbc.queryForList("select topic || ' ' || (payload::json ->> 'instrument') from outbox_event order by seq", String.class)).hasSize(4).filteredOn(t -> t.contains("trade")).hasSize(1);
+    }
+
+    @Nested
+    class Money {
+        BigDecimal of(long trader, String asset, String column) {
+            return jdbc.queryForObject("select " + column + " from wallet where trader_id = ? and asset = ?", BigDecimal.class, trader, asset);
+        }
+
+        /** Trading moves things around. It never makes or loses any, and what is set aside is exactly what open orders may need. */
+        void assertBooksBalance() {
+            for (var asset : List.of("CASH", "ACME", "AAPL")) {
+                var per = asset.equals("CASH") ? "50000" : "round(5000 / (select reference_price from instrument where symbol = '" + asset + "'))";
+                assertThat(jdbc.queryForObject("select sum(available + reserved) - count(*) * " + per + " from wallet where asset = ?", BigDecimal.class, asset)).as(asset).isEqualByComparingTo("0");
+            }
+            assertThat(jdbc.queryForObject("""
+                select count(*) from wallet w where w.reserved <> coalesce((select sum(case o.side when 'BUY' then o.limit_price else 1 end * o.open_qty) from limit_order o
+                  where o.trader_id = w.trader_id and o.status in ('NEW', 'PARTIALLY_FILLED') and case o.side when 'BUY' then 'CASH' else o.instrument end = w.asset), 0)""", Integer.class)).as("wallets whose reserve does not match their orders").isZero();
+        }
+
+        @Test
+        void aBetterPriceGoesBackToTheBuyer() {
+            limit(1, SELL, "10", 100);
+            limit(2, BUY, "12", 40);
+            assertThat(of(2, "CASH", "available")).isEqualByComparingTo("49600");
+            assertThat(of(2, "ACME", "available")).isEqualByComparingTo("540");
+            assertThat(of(1, "CASH", "available")).isEqualByComparingTo("50400");
+            assertThat(of(1, "ACME", "reserved")).isEqualByComparingTo("60");
+            assertBooksBalance();
+        }
+
+        @Test
+        void nobodySpendsWhatTheyDoNotHave() {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> limit(1, BUY, "100", 501)).hasMessage("This needs 50100 and 50000 is free.");
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> limit(1, SELL, "10", 501)).hasMessage("This sells 501 and you have 500 free.");
+            limit(1, BUY, "100", 300);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> limit(1, BUY, "100", 300)).as("the first order already holds the money").hasMessage("This needs 30000 and 20000 is free.");
+            assertThat(repo.count()).as("a refused order leaves nothing behind").isOne();
+            assertBooksBalance();
+        }
+
+        @Test
+        void aMarketOrderThatCostsTooMuchIsUndoneCompletely() {
+            for (int i = 0; i < 6; i++) limit(10 + i, SELL, "200", 100);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> orders.place(1, new PlaceOrderRequest("ACME", BUY, OrderType.MARKET, null, 600))).hasMessageStartingWith("This needs 120000");
+            assertThat(fills.count()).isZero();
+            assertBooksBalance();
+        }
+
+        @Test
+        void changingAndCancellingGiveBackTheRightAmount() {
+            long id = limit(1, BUY, "10", 100);
+            orders.replace(1, id, new ReplaceOrderRequest(new BigDecimal("8"), 50));
+            assertThat(of(1, "CASH", "reserved")).isEqualByComparingTo("400");
+            assertBooksBalance();
+            orders.cancel(1, id);
+            assertThat(of(1, "CASH", "available")).isEqualByComparingTo("50000");
+            limit(1, SELL, "10", 20);
+            limit(1, BUY, "10", 5); // stopped before a trade with oneself
+            orders.place(1, new PlaceOrderRequest("AAPL", SELL, OrderType.MARKET, null, 5)); // nobody buys
+            assertBooksBalance();
+        }
+
+        /** The same people trade two instruments at once, buying and selling. Locks taken in a careless order would block each other here. */
+        @Test
+        void twoMarketsAndTheSameWalletsAtOnce() throws Exception {
+            var random = new Random(3);
+            var tasks = new ArrayList<Callable<Integer>>();
+            for (int n = 0; n < 24; n++) {
+                long seed = random.nextLong();
+                tasks.add(() -> {
+                    var r = new Random(seed);
+                    int refused = 0;
+                    for (int k = 0; k < 25; k++) {
+                        boolean acme = r.nextBoolean();
+                        var price = new BigDecimal(acme ? 9 + r.nextInt(3) : 99 + r.nextInt(3));
+                        try {
+                            var placed = orders.place(1 + r.nextInt(5), new PlaceOrderRequest(acme ? "ACME" : "AAPL", r.nextBoolean() ? BUY : SELL, r.nextInt(6) == 0 ? OrderType.MARKET : OrderType.LIMIT, price, 1 + r.nextInt(20)));
+                            if (r.nextInt(4) == 0) orders.cancel(placed.traderId(), placed.id());
+                        } catch (com.aghaz.orderbook.shared_contracts.exceptions.BusinessRuleException e) {
+                            refused++;
+                        }
+                    }
+                    return refused;
+                });
+            }
+            together(tasks);
+            assertThat(fills.count()).isGreaterThan(50);
+            assertBooksBalance();
+        }
     }
 }

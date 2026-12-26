@@ -10,5 +10,7 @@ public record TradeExecutedEvent(
         long sellOrderId,
         BigDecimal price,
         long quantity,
+        /** BUY or SELL: the side that came and took what was waiting. */
+        String takerSide,
         Instant executedAt
 ) {}

@@ -33,6 +33,8 @@ public class SecurityConfig {
                         // public endpoints
                         .requestMatchers("/api/system/status").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/instruments").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/presence").permitAll()
+                        .requestMatchers("/api/wallet").authenticated()
 
                         // protected trader endpoints
                         .requestMatchers("/api/trades/mine").authenticated()

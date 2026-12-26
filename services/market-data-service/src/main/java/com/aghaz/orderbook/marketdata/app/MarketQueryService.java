@@ -1,95 +1,68 @@
 package com.aghaz.orderbook.marketdata.app;
 
-import com.aghaz.orderbook.marketdata.dto.OrderBookSnapshot;
-import com.aghaz.orderbook.marketdata.dto.OrderRow;
-import com.aghaz.orderbook.marketdata.dto.TradeHistoryRow;
-import com.aghaz.orderbook.marketdata.infra.repo.OrderBookRowRepo;
-import com.aghaz.orderbook.marketdata.infra.repo.TradeHistoryRepo;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.aghaz.orderbook.marketdata.app.Market.*;
 import java.math.BigDecimal;
-import java.util.List;
+import java.util.*;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.*;
 
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ) // one moment in time for all queries of a view
 public class MarketQueryService {
+    private static final int DEPTH = 60, TRADES = 40;
 
-    private static final String LIVE_1 = "NEW";
-    private static final String LIVE_2 = "PARTIALLY_FILLED";
+    private final JdbcClient jdbc;
 
-    private final OrderBookRowRepo orderRows;
-    private final TradeHistoryRepo tradeHistory;
-
-    public MarketQueryService(OrderBookRowRepo orderRows, TradeHistoryRepo tradeHistory) {
-        this.orderRows = orderRows;
-        this.tradeHistory = tradeHistory;
+    public MarketQueryService(JdbcClient jdbc) {
+        this.jdbc = jdbc;
     }
 
-    public OrderBookSnapshot snapshot(String instrument) {
-        String symbol = normalizeInstrument(instrument);
-        List<String> liveStatuses = List.of(LIVE_1, LIVE_2);
-
-        var bids = orderRows
-                .findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceDescPriorityAsc(
-                        symbol, "BUY", liveStatuses
-                )
-                .stream()
-                .map(e -> new OrderRow(
-                        e.getId(),
-                        e.getInstrument(),
-                        e.getSide(),
-                        e.getOrderType(),
-                        e.getLimitPrice(),
-                        e.getOpenQty(),
-                        e.getStatus(),
-                        e.getCreatedAt()
-                ))
-                .toList();
-
-        var asks = orderRows
-                .findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceAscPriorityAsc(
-                        symbol, "SELL", liveStatuses
-                )
-                .stream()
-                .map(e -> new OrderRow(
-                        e.getId(),
-                        e.getInstrument(),
-                        e.getSide(),
-                        e.getOrderType(),
-                        e.getLimitPrice(),
-                        e.getOpenQty(),
-                        e.getStatus(),
-                        e.getCreatedAt()
-                ))
-                .toList();
-
-        BigDecimal bestBid = bids.isEmpty() ? null : bids.get(0).limitPrice();
-        BigDecimal bestAsk = asks.isEmpty() ? null : asks.get(0).limitPrice();
-        BigDecimal spread = (bestBid != null && bestAsk != null) ? bestAsk.subtract(bestBid) : null;
-
-        return new OrderBookSnapshot(symbol, bestBid, bestAsk, spread, bids, asks);
+    public View view(String instrument) {
+        String symbol = instrument.trim().toUpperCase(Locale.ROOT);
+        return new View(symbol, side(symbol, "BUY"), side(symbol, "SELL"), trades(symbol, TRADES), day(symbol));
     }
 
-    public List<TradeHistoryRow> trades(String instrument) {
-        String symbol = normalizeInstrument(instrument);
-
-        return tradeHistory.findTop100ByInstrumentOrderByExecutedAtDesc(symbol)
-                .stream()
-                .map(t -> new TradeHistoryRow(
-                        t.getBuyOrderId(),
-                        t.getSellOrderId(),
-                        t.getPrice(),
-                        t.getQuantity(),
-                        t.getExecutedAt()
-                ))
-                .toList();
+    private List<Order> side(String symbol, String side) {
+        return jdbc.sql("""
+            select id, limit_price price, open_qty open from order_book_row
+            where instrument = ? and side = ? and status in ('NEW', 'PARTIALLY_FILLED') and limit_price is not null
+            order by case when side = 'BUY' then -limit_price else limit_price end, priority limit ?""").params(symbol, side, DEPTH).query(Order.class).list();
     }
 
-    private String normalizeInstrument(String instrument) {
-        if (instrument == null || instrument.isBlank()) {
-            throw new IllegalArgumentException("Instrument is required");
-        }
-        return instrument.trim().toUpperCase();
+    public List<Trade> trades(String symbol, int count) {
+        return jdbc.sql("select id, price, quantity, buy_order_id, sell_order_id, taker_side, executed_at at from trade_history where instrument = ? order by id desc limit ?")
+            .params(symbol, count).query(Trade.class).list();
+    }
+
+    private Day day(String symbol) {
+        return jdbc.sql("""
+            with t as (select * from trade_history where instrument = ? and executed_at > now() - interval '1 day')
+            select (select price from trade_history where instrument = ? order by id desc limit 1) last, (select price from t order by id limit 1) open,
+              max(price) high, min(price) low, coalesce(sum(quantity), 0) volume, count(*) trades from t""").params(symbol, symbol).query(Day.class).single();
+    }
+
+    public List<Summary> summaries() {
+        return jdbc.sql("select distinct instrument from order_book_row union select distinct instrument from trade_history order by 1").query(String.class).list().stream().map(symbol -> {
+            var line = new ArrayList<>(trades(symbol, 200).stream().map(Trade::price).toList());
+            Collections.reverse(line);
+            var thin = new ArrayList<BigDecimal>();
+            for (int i = 0; i < line.size(); i += Math.max(1, line.size() / 48)) thin.add(line.get(i));
+            return new Summary(symbol, best(side(symbol, "BUY")), best(side(symbol, "SELL")), day(symbol), thin);
+        }).toList();
+    }
+
+    private static BigDecimal best(List<Order> side) {
+        return side.isEmpty() ? null : side.getFirst().price();
+    }
+
+    public List<Bar> bars(String instrument, int size, int count) {
+        String symbol = instrument.trim().toUpperCase(Locale.ROOT);
+        // Bars are counted from the first trade ever kept, so a finished bar never changes when new trades arrive.
+        return jdbc.sql("""
+            with numbered as (select id, price, quantity, executed_at, (row_number() over (order by id) - 1) / :size as bar from trade_history where instrument = :symbol)
+            select min(id) first_trade, (array_agg(price order by id))[1] open, max(price) high, min(price) low, (array_agg(price order by id desc))[1] as close,
+              sum(quantity) volume, min(executed_at) as "from", max(executed_at) as "to" from numbered
+            group by bar order by bar desc limit :count""").param("symbol", symbol).param("size", size).param("count", count).query(Bar.class).list().reversed();
     }
 }

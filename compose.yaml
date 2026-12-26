@@ -37,7 +37,7 @@ services:
     mem_limit: 420m
     environment:
       DB_URL: jdbc:postgresql://db:5432/trading
-      SEED: "true"
+      HOUSE_TRADERS: "true"
       DB_USERNAME: orderbook
       DB_PASSWORD: ${DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092

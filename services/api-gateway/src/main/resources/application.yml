@@ -11,9 +11,9 @@ spring:
         predicates: ["Path=/api/auth/**"]
       - id: trading
         uri: ${TRADING_URL:http://localhost:8082}
-        predicates: ["Path=/api/orders/**,/api/admin/**,/api/system/**,/api/instruments,/api/trades/mine"]
+        predicates: ["Path=/api/orders/**,/api/admin/**,/api/system/**,/api/instruments,/api/wallet,/api/presence,/api/trades/mine"]
       - id: market
         uri: ${MARKET_URL:http://localhost:8083}
-        predicates: ["Path=/api/orderbook/**,/api/trades/**"]
+        predicates: ["Path=/api/orderbook/**,/api/markets,/api/bars/**,/api/trades/**"]
 
 management.endpoints.web.exposure.include: health
