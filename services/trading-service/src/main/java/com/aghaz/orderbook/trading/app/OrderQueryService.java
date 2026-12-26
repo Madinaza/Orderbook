@@ -176,19 +176,6 @@ public class OrderQueryService {
     }
 
     private OrderResponse toResponse(LimitOrderEntity e) {
-        return new OrderResponse(
-                e.getId(),
-                e.getClientOrderId(),
-                e.getTraderId(),
-                e.getInstrument(),
-                e.getSide().name(),
-                e.getOrderType().name(),
-                e.getLimitPrice(),
-                e.getOriginalQty(),
-                e.getOpenQty(),
-                e.getStatus().name(),
-                e.getCreatedAt(),
-                e.getUpdatedAt()
-        );
+        return OrderResponse.of(e);
     }
 }

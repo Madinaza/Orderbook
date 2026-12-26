@@ -19,8 +19,8 @@ Feature: Order workflows
     Then the replaced order should have open quantity 8
     And the incoming order status should be PARTIALLY_FILLED
 
-  Scenario: Market order remains partially filled when liquidity is insufficient
+  Scenario: What a market order cannot fill is cancelled
     Given a resting SELL order for AAPL at 100.00 quantity 3
     When trader 1 places a BUY MARKET order for AAPL quantity 10
     Then one trade should be created at 100.00 for quantity 3
-    And the incoming order status should be PARTIALLY_FILLED
+    And the incoming order status should be CANCELLED

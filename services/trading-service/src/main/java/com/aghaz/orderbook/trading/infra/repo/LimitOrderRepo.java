@@ -19,7 +19,22 @@ public interface LimitOrderRepo extends JpaRepository<LimitOrderEntity, Long> {
 
     Page<LimitOrderEntity> findAllByTraderId(long traderId, Pageable pageable);
 
-    Optional<LimitOrderEntity> findByClientOrderId(String clientOrderId);
+    Optional<LimitOrderEntity> findByTraderIdAndClientOrderId(long traderId, String clientOrderId);
+
+    @Query("select o.instrument from LimitOrderEntity o where o.id = :id and o.traderId = :traderId")
+    Optional<String> findInstrument(long id, long traderId);
+
+    /** Resting orders on one side, in the order they are served at each price. With a limit, only those that can trade. */
+    @Query("""
+            select o from LimitOrderEntity o
+            where o.instrument = :instrument and o.side = :side and o.status in ('NEW', 'PARTIALLY_FILLED') and o.orderType = 'LIMIT'
+              and (:limit is null or (o.side = 'SELL' and o.limitPrice <= :limit) or (o.side = 'BUY' and o.limitPrice >= :limit))
+            order by o.priority
+            """)
+    List<LimitOrderEntity> findResting(String instrument, com.aghaz.orderbook.trading.domain.Side side, java.math.BigDecimal limit);
+
+    @Query(value = "select nextval('order_priority_seq')", nativeQuery = true)
+    long nextPriority();
 
     List<LimitOrderEntity> findAllByInstrumentAndStatusIn(String instrument, Collection<OrderStatus> statuses);
 
