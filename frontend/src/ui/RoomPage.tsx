@@ -34,7 +34,7 @@ export function OpenOrder({ o, w, name }: { o: Mine; w: World; name?: boolean })
     <li className="mine">
       <p><b>{o.side === 'BUY' ? 'Buying' : 'Selling'} {many(o.openQty, w)}{name ? ` of ${w.name.toLowerCase()}` : ''} at {money(o.limitPrice)}</b>{o.filledQty > 0 && <span>{o.filledQty} of {o.originalQty} done</span>}</p>
       {edit ? (
-        <form onSubmit={(e) => { e.preventDefault(); void run(() => call('PUT', `/orders/${o.id}`, { limitPrice: Number(price), quantity: Number(quantity) })) }}>
+        <form onSubmit={(e) => { e.preventDefault(); void run(() => call('PUT', `/orders/${o.id}`, { newLimitPrice: Number(price), newQuantity: Number(quantity) })) }}>
           <label>Total<input inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ''))} /></label><label>Price<input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(',', '.'))} /></label>
           <button disabled={busy}>Save</button><button type="button" onClick={() => setEdit(false)}>Leave it</button>
         </form>

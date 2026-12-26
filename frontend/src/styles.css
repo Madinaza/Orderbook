@@ -10,7 +10,7 @@ body { font-stretch: 92%; min-height: 100svh; background: var(--sky) }
 button, input, select { font: inherit; font-stretch: inherit; color: inherit; border-radius: 0 }
 button { cursor: pointer; background: none; border: 0; touch-action: manipulation }
 button:disabled { cursor: default; opacity: .5 }
-body:has(main.wallet, main.orders, main.desk) { background: var(--panel) }
+body:has(main.wallet, main.orders, main.desk, main.enter) { background: var(--panel) }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 h1 { font-size: 2rem; line-height: 1.05; font-weight: 750; font-stretch: 118%; letter-spacing: -.01em; text-wrap: balance }
@@ -136,12 +136,12 @@ main.wallet, main.orders, main.desk { position: relative; z-index: 1; margin-top
 }
 @media (max-width: 760px) {
   :root { --ribbon: calc(3.6rem + env(safe-area-inset-bottom)); --top: 3.5rem }
-  .top { padding: 0 .75rem } .top a, .top button { padding: .5rem .6rem }
+  .top { padding: 0 .75rem } .top a, .top button { padding: .45rem .5rem; font-size: .92rem; white-space: nowrap } .mark { font-stretch: 105% }
   .paint { grid-template-columns: 1fr; padding: 0 .4rem env(safe-area-inset-bottom); justify-items: center } .paint b { font-size: .8rem; font-stretch: 75% } .paint .price { font-size: .8rem; font-stretch: 70% } .slab:hover { flex-grow: 1 } .slab[aria-current=page] { flex-grow: 1.35 }
   .stage-area.home, .stage-area.enter { left: 0; bottom: calc(var(--ribbon) + 15rem) }
   .caption { width: 100%; padding: 1.1rem 1rem; gap: .55rem } .caption h1 { font-size: 1.35rem } .big span:first-child { font-size: 2rem } .caption .button { width: 100% }
   .top.room { position: absolute } .stage-area.room { position: absolute; right: 0; bottom: auto; height: 40svh } .behind { height: 100svh }
-  .pointed { display: none } .panel { position: relative; inset: auto; width: 100%; margin-top: calc(var(--top) + 40svh); padding: 1.1rem 1rem calc(var(--ribbon) + 1.5rem); overflow: visible; animation: none } .market { height: 15rem }
+  .pointed { display: none } .panel { position: relative; inset: auto; width: 100%; margin-top: calc(var(--top) + 40svh); padding: 1.1rem 1rem calc(var(--ribbon) + 1.5rem); overflow: visible; animation: none } .market { height: 12rem }
   .stage-area.wallet, .stage-area.orders, .stage-area.desk { height: 12svh } main.wallet, main.orders, main.desk { margin-top: calc(var(--top) + 12svh) }
   .sheet { position: relative; width: 100%; margin-top: 46svh; padding: 1.25rem 1rem calc(var(--ribbon) + 1.5rem) } .stage-area.enter { bottom: 54svh }
   .holdings { grid-template-columns: 1fr 1fr; width: 100% } .sums { grid-template-columns: 1fr; width: 100% } .sums h1 { font-size: 2.2rem }

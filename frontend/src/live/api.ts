@@ -37,5 +37,5 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
   if (r.ok) return (r.status === 204 ? undefined : await r.json()) as T
   const p = (await r.json().catch(() => ({}))) as { message?: string; detail?: string }
   if (r.status === 401 && token) session.set(null)
-  throw new Problem(r.status, r.status === 401 ? 'Sign in again to carry on.' : p.message ?? p.detail ?? (r.status >= 500 ? 'Something failed on our side. Try again in a moment.' : 'That did not work.'))
+  throw new Problem(r.status, r.status === 429 ? 'Too many tries at once. Wait a minute and try again.' : r.status === 401 ? (path === '/auth/login' ? 'The name or the password is wrong.' : 'Sign in again to carry on.') : p.message ?? p.detail ?? (r.status >= 500 ? 'Something failed on our side. Try again in a moment.' : 'That did not work.'))
 }

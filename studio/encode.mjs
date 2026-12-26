@@ -1,9 +1,8 @@
-/** Turns what studio/rooms.py baked into what the site loads. Run from frontend/: node ../studio/encode.mjs [names] */
+/** Turns what studio/rooms.py baked into what the site loads. Run here: node encode.mjs [names] */
 import { execFileSync } from 'node:child_process'
-import { createRequire } from 'node:module'
+import sharp from 'sharp'
 import { readdirSync, statSync } from 'node:fs'
-import { resolve } from 'node:path'
-const sharp = createRequire(resolve('package.json'))('sharp'), src = '../render/rooms/', out = 'public/rooms/'
+const src = '../render/rooms/', out = '../frontend/public/rooms/'
 const only = process.argv.slice(2)
 for (const f of readdirSync(src)) {
   if (only.length && !only.some((n) => f.includes(n))) continue
