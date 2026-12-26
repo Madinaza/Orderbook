@@ -5,7 +5,6 @@ import java.time.Instant;
 
 public record OrderRow(
         Long id,
-        long traderId,
         String instrument,
         String side,
         String orderType,

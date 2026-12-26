@@ -6,7 +6,8 @@ import com.aghaz.orderbook.trading.infra.entity.LimitOrderEntity;
 import com.aghaz.orderbook.trading.infra.repo.LimitOrderRepo;
 import com.aghaz.orderbook.trading.infra.repo.OrderAuditLogRepo;
 import com.aghaz.orderbook.trading.infra.repo.TradeFillRepo;
-import com.aghaz.orderbook.trading.security.JwtTokenService;
+import com.aghaz.orderbook.trading.Tokens;
+import org.springframework.security.oauth2.jwt.*;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,7 +49,7 @@ class TradingApiFlowIntegrationTest {
     OrderAuditLogRepo orderAuditLogRepo;
 
     @MockitoBean
-    JwtTokenService jwtTokenService;
+    JwtDecoder jwtDecoder;
 
     @BeforeEach
     void setUp() {
@@ -56,11 +57,9 @@ class TradingApiFlowIntegrationTest {
         tradeFillRepo.deleteAll();
         limitOrderRepo.deleteAll();
 
-        when(jwtTokenService.readTraderId("trader-token")).thenReturn(1L);
-        when(jwtTokenService.readRoles("trader-token")).thenReturn(List.of("ROLE_TRADER"));
+        when(jwtDecoder.decode("trader-token")).thenReturn(Tokens.of(1, "ROLE_TRADER"));
 
-        when(jwtTokenService.readTraderId("admin-token")).thenReturn(99L);
-        when(jwtTokenService.readRoles("admin-token")).thenReturn(List.of("ROLE_ADMIN"));
+        when(jwtDecoder.decode("admin-token")).thenReturn(Tokens.of(99, "ROLE_ADMIN"));
     }
 
     @Test
@@ -130,7 +129,7 @@ class TradingApiFlowIntegrationTest {
 
     @Test
     void invalidOrExpiredToken_shouldReturn401() throws Exception {
-        when(jwtTokenService.readTraderId("expired-token")).thenThrow(new RuntimeException("Expired token"));
+        when(jwtDecoder.decode("expired-token")).thenThrow(new BadJwtException("expired"));
 
         mvc.perform(post("/api/orders")
                         .header("Authorization", "Bearer expired-token")

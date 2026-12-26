@@ -14,6 +14,8 @@ public record OrderChangedEvent(
         long originalQty,
         long openQty,
         String status,
+        /** Place in the queue at its price. Lower is served first. */
+        long priority,
         Instant createdAt,
         Instant updatedAt
 ) {}

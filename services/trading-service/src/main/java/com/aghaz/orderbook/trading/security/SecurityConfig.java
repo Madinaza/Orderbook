@@ -9,18 +9,16 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-
-    private final JwtAuthFilter jwtAuthFilter;
-
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
-        this.jwtAuthFilter = jwtAuthFilter;
-    }
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -30,10 +28,11 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
 
                         // public endpoints
                         .requestMatchers("/api/system/status").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/instruments").permitAll()
 
                         // protected trader endpoints
                         .requestMatchers("/api/trades/mine").authenticated()
@@ -47,6 +46,8 @@ public class SecurityConfig {
 
                         .anyRequest().denyAll()
                 )
+                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(SecurityConfig::whoIs))
+                        .authenticationEntryPoint((req, res, e) -> res.sendError(401, "Authentication required")))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) ->
                                 res.sendError(401, "Authentication required"))
@@ -54,7 +55,6 @@ public class SecurityConfig {
                                 res.sendError(403, "Access denied"))
                 );
 
-        http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -64,5 +64,11 @@ public class SecurityConfig {
         return username -> {
             throw new UsernameNotFoundException("Default login is disabled");
         };
+    }
+
+    /** The subject is the trader's id; the roles were written by the auth service. */
+    private static AbstractAuthenticationToken whoIs(Jwt jwt) {
+        List<String> roles = jwt.getClaimAsStringList("roles");
+        return new JwtAuthenticationToken(jwt, roles == null ? List.of() : AuthorityUtils.createAuthorityList(roles), jwt.getSubject());
     }
 }

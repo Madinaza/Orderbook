@@ -5,7 +5,8 @@ import com.aghaz.orderbook.trading.app.OrderAuditQueryService;
 import com.aghaz.orderbook.trading.app.OrderCommandService;
 import com.aghaz.orderbook.trading.app.OrderQueryService;
 import com.aghaz.orderbook.trading.dto.OrderResponse;
-import com.aghaz.orderbook.trading.security.JwtTokenService;
+import com.aghaz.orderbook.trading.Tokens;
+import org.springframework.security.oauth2.jwt.*;
 import com.aghaz.orderbook.trading.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +41,7 @@ class OrderControllerWebTest {
     OrderAuditQueryService auditQueries;
 
     @MockitoBean
-    JwtTokenService jwt;
+    JwtDecoder jwt;
 
     @Test
     void shouldReturn401_whenNoToken() throws Exception {
@@ -54,8 +55,7 @@ class OrderControllerWebTest {
 
     @Test
     void shouldReturn400_whenInvalidBody_evenWithToken() throws Exception {
-        when(jwt.readTraderId("valid")).thenReturn(1L);
-        when(jwt.readRoles("valid")).thenReturn(List.of("ROLE_TRADER"));
+        when(jwt.decode("valid")).thenReturn(Tokens.of(1, "ROLE_TRADER"));
 
         mvc.perform(post("/api/orders")
                         .header("Authorization", "Bearer valid")
@@ -68,8 +68,7 @@ class OrderControllerWebTest {
 
     @Test
     void myOrders_shouldReturn200_whenAuthenticated_andAllowFiltersAndPagination() throws Exception {
-        when(jwt.readTraderId("valid")).thenReturn(1L);
-        when(jwt.readRoles("valid")).thenReturn(List.of("ROLE_TRADER"));
+        when(jwt.decode("valid")).thenReturn(Tokens.of(1, "ROLE_TRADER"));
         when(queries.myOrders(1L, "AAPL", "NEW", "BUY", "LIMIT", 0, 10, "createdAt", "desc"))
                 .thenReturn(new PagedResponse<OrderResponse>(List.of(), 0, 10, 0, 0, true, true, "createdAt", "desc"));
 

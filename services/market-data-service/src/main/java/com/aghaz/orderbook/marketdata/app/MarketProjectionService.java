@@ -4,8 +4,8 @@ import com.aghaz.orderbook.marketdata.infra.entity.OrderBookRowEntity;
 import com.aghaz.orderbook.marketdata.infra.entity.TradeHistoryEntity;
 import com.aghaz.orderbook.marketdata.infra.repo.OrderBookRowRepo;
 import com.aghaz.orderbook.marketdata.infra.repo.TradeHistoryRepo;
-import com.aghaz.orderbook.marketdata.messaging.OrderChangedEvent;
-import com.aghaz.orderbook.marketdata.messaging.TradeExecutedEvent;
+import com.aghaz.orderbook.shared_contracts.messaging.OrderChangedEvent;
+import com.aghaz.orderbook.shared_contracts.messaging.TradeExecutedEvent;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,8 +27,10 @@ public class MarketProjectionService {
     @Transactional
     public void apply(OrderChangedEvent e) {
         OrderBookRowEntity row = orderRows.findById(e.orderId()).orElseGet(OrderBookRowEntity::new);
+        // Kafka may deliver twice, and a repeat can arrive after newer news.
+        if (row.getUpdatedAt() != null && row.getUpdatedAt().isAfter(e.updatedAt())) return;
         row.setId(e.orderId());
-        row.setTraderId(e.traderId());
+        row.setPriority(e.priority());
         row.setInstrument(normalizeInstrument(e.instrument()));
         row.setSide(e.side());
         row.setOrderType(e.orderType());

@@ -31,13 +31,12 @@ public class MarketQueryService {
         List<String> liveStatuses = List.of(LIVE_1, LIVE_2);
 
         var bids = orderRows
-                .findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceDescCreatedAtAsc(
+                .findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceDescPriorityAsc(
                         symbol, "BUY", liveStatuses
                 )
                 .stream()
                 .map(e -> new OrderRow(
                         e.getId(),
-                        e.getTraderId(),
                         e.getInstrument(),
                         e.getSide(),
                         e.getOrderType(),
@@ -49,13 +48,12 @@ public class MarketQueryService {
                 .toList();
 
         var asks = orderRows
-                .findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceAscCreatedAtAsc(
+                .findTop50ByInstrumentAndSideAndStatusInOrderByLimitPriceAscPriorityAsc(
                         symbol, "SELL", liveStatuses
                 )
                 .stream()
                 .map(e -> new OrderRow(
                         e.getId(),
-                        e.getTraderId(),
                         e.getInstrument(),
                         e.getSide(),
                         e.getOrderType(),

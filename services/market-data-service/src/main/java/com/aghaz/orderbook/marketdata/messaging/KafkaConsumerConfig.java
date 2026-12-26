@@ -1,5 +1,7 @@
 package com.aghaz.orderbook.marketdata.messaging;
 
+import com.aghaz.orderbook.shared_contracts.messaging.TradeExecutedEvent;
+import com.aghaz.orderbook.shared_contracts.messaging.OrderChangedEvent;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;

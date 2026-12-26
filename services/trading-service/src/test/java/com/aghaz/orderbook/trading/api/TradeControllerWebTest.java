@@ -3,7 +3,8 @@ package com.aghaz.orderbook.trading.api;
 import com.aghaz.orderbook.shared_contracts.api.PagedResponse;
 import com.aghaz.orderbook.trading.app.TradeQueryService;
 import com.aghaz.orderbook.trading.dto.TradeResponse;
-import com.aghaz.orderbook.trading.security.JwtTokenService;
+import com.aghaz.orderbook.trading.Tokens;
+import org.springframework.security.oauth2.jwt.*;
 import com.aghaz.orderbook.trading.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +31,7 @@ class TradeControllerWebTest {
     TradeQueryService tradeQueryService;
 
     @MockitoBean
-    JwtTokenService jwtTokenService;
+    JwtDecoder jwtDecoder;
 
     @Test
     void myTrades_shouldReturn401_whenNoToken() throws Exception {
@@ -40,8 +41,7 @@ class TradeControllerWebTest {
 
     @Test
     void myTrades_shouldReturn200_whenTokenPresent() throws Exception {
-        when(jwtTokenService.readTraderId("valid")).thenReturn(1L);
-        when(jwtTokenService.readRoles("valid")).thenReturn(List.of("ROLE_TRADER"));
+        when(jwtDecoder.decode("valid")).thenReturn(Tokens.of(1, "ROLE_TRADER"));
         when(tradeQueryService.myTrades(eq(1L), any(), any(), any(), any(), eq(0), eq(10), eq("executedAt"), eq("desc")))
                 .thenReturn(new PagedResponse<TradeResponse>(List.of(), 0, 10, 0, 0, true, true, "executedAt", "desc"));
 

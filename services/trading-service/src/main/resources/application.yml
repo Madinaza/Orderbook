@@ -19,6 +19,8 @@ spring:
   flyway:
     enabled: true
 
+  security.oauth2.resourceserver.jwt:
+    jwk-set-uri: ${JWKS_URI:http://localhost:8081/.well-known/jwks.json}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -34,13 +36,10 @@ management:
       show-details: always
 
 app:
-  security:
-    jwt:
-      secret: ${JWT_SECRET:CHANGE_THIS_TO_A_LONG_SECURE_SECRET_12345678901234567890}
   kafka:
     enabled: ${APP_KAFKA_ENABLED:true}
   seed:
-    enabled: true
+    enabled: ${SEED:false}
 
 logging:
   level:

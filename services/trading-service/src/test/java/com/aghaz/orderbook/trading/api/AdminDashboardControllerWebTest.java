@@ -3,7 +3,8 @@ package com.aghaz.orderbook.trading.api;
 import com.aghaz.orderbook.trading.app.AdminDashboardQueryService;
 import com.aghaz.orderbook.trading.dto.admin.AdminDashboardResponse;
 import com.aghaz.orderbook.trading.dto.admin.InstrumentSummaryRow;
-import com.aghaz.orderbook.trading.security.JwtTokenService;
+import com.aghaz.orderbook.trading.Tokens;
+import org.springframework.security.oauth2.jwt.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -31,12 +32,11 @@ class AdminDashboardControllerWebTest {
     AdminDashboardQueryService adminDashboardQueryService;
 
     @MockitoBean
-    JwtTokenService jwtTokenService;
+    JwtDecoder jwtDecoder;
 
     @Test
     void adminSummary_shouldReturn403_forTraderRole() throws Exception {
-        when(jwtTokenService.readTraderId("trader-token")).thenReturn(1L);
-        when(jwtTokenService.readRoles("trader-token")).thenReturn(List.of("ROLE_TRADER"));
+        when(jwtDecoder.decode("trader-token")).thenReturn(Tokens.of(1, "ROLE_TRADER"));
 
         mvc.perform(get("/api/admin/summary")
                         .header("Authorization", "Bearer trader-token"))
@@ -45,8 +45,7 @@ class AdminDashboardControllerWebTest {
 
     @Test
     void adminSummary_shouldReturn200_forAdminRole() throws Exception {
-        when(jwtTokenService.readTraderId("admin-token")).thenReturn(99L);
-        when(jwtTokenService.readRoles("admin-token")).thenReturn(List.of("ROLE_ADMIN"));
+        when(jwtDecoder.decode("admin-token")).thenReturn(Tokens.of(99, "ROLE_ADMIN"));
 
         when(adminDashboardQueryService.summary()).thenReturn(
                 new AdminDashboardResponse(

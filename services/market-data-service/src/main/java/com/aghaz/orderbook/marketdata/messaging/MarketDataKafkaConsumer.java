@@ -1,5 +1,8 @@
 package com.aghaz.orderbook.marketdata.messaging;
 
+import com.aghaz.orderbook.shared_contracts.messaging.EventTopics;
+import com.aghaz.orderbook.shared_contracts.messaging.TradeExecutedEvent;
+import com.aghaz.orderbook.shared_contracts.messaging.OrderChangedEvent;
 import com.aghaz.orderbook.marketdata.app.MarketProjectionService;
 import com.aghaz.orderbook.marketdata.app.MarketQueryService;
 import com.aghaz.orderbook.marketdata.realtime.MarketDataBroadcaster;

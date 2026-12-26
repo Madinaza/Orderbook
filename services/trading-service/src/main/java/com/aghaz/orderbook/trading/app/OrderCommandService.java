@@ -161,6 +161,6 @@ public class OrderCommandService {
 
     private void publish(LimitOrderEntity e) {
         events.orderChanged(new OrderChangedEvent(UUID.randomUUID().toString(), e.getId(), e.getTraderId(), e.getInstrument(), e.getSide().name(), e.getOrderType().name(), e.getLimitPrice(),
-                e.getOriginalQty(), e.getOpenQty(), e.getStatus().name(), e.getCreatedAt(), e.getUpdatedAt()));
+                e.getOriginalQty(), e.getOpenQty(), e.getStatus().name(), e.getPriority(), e.getCreatedAt(), e.getUpdatedAt()));
     }
 }
