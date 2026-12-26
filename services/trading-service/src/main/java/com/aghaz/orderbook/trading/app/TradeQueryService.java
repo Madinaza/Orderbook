@@ -75,38 +75,6 @@ public class TradeQueryService {
         );
     }
 
-    public PagedResponse<TradeResponse> byInstrument(String instrument,
-                                                     int page,
-                                                     int size,
-                                                     String sortBy,
-                                                     String sortDirection) {
-        String normalized = normalizeRequiredInstrument(instrument);
-        int safePage = Math.max(page, 0);
-        int safeSize = normalizePageSize(size);
-        String safeSortBy = normalizeTradeSortBy(sortBy);
-        Sort.Direction safeDirection = normalizeSortDirection(sortDirection);
-
-        var pageable = PageRequest.of(safePage, safeSize, Sort.by(safeDirection, safeSortBy));
-        var pageResult = tradeFillRepo.findByInstrument(normalized, pageable);
-
-        var content = pageResult.getContent()
-                .stream()
-                .map(this::toResponse)
-                .toList();
-
-        return new PagedResponse<>(
-                content,
-                pageResult.getNumber(),
-                pageResult.getSize(),
-                pageResult.getTotalElements(),
-                pageResult.getTotalPages(),
-                pageResult.isFirst(),
-                pageResult.isLast(),
-                safeSortBy,
-                safeDirection.name().toLowerCase(Locale.ROOT)
-        );
-    }
-
     private int normalizePageSize(int size) {
         if (size <= 0) {
             return 10;
@@ -201,21 +169,6 @@ public class TradeQueryService {
         return normalized;
     }
 
-    private TradeResponse toResponse(TradeFillEntity e) {
-        return new TradeResponse(
-                e.getId(),
-                e.getInstrument(),
-                e.getBuyOrderId(),
-                e.getSellOrderId(),
-                e.getBuyTraderId(),
-                e.getSellTraderId(),
-                e.getPrice(),
-                e.getQuantity(),
-                e.getExecutedAt(),
-                null
-        );
-    }
-
     private TradeResponse toResponseForTrader(TradeFillEntity e, long traderId) {
         String mySide = e.getBuyTraderId() == traderId ? "BUY" : "SELL";
 
@@ -224,8 +177,6 @@ public class TradeQueryService {
                 e.getInstrument(),
                 e.getBuyOrderId(),
                 e.getSellOrderId(),
-                e.getBuyTraderId(),
-                e.getSellTraderId(),
                 e.getPrice(),
                 e.getQuantity(),
                 e.getExecutedAt(),

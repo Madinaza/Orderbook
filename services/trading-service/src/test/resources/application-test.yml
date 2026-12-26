@@ -8,4 +8,4 @@ spring:
   flyway.locations: classpath:db/migration,classpath:db/testdata
 app:
   kafka.enabled: false
-  seed.enabled: false
+  house.enabled: false

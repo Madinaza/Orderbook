@@ -38,8 +38,8 @@ management:
 app:
   kafka:
     enabled: ${APP_KAFKA_ENABLED:true}
-  seed:
-    enabled: ${SEED:false}
+  house:
+    enabled: ${HOUSE_TRADERS:false}
 
 logging:
   level:

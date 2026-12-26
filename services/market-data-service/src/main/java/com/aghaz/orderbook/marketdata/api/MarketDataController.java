@@ -1,29 +1,31 @@
 package com.aghaz.orderbook.marketdata.api;
 
-import com.aghaz.orderbook.marketdata.app.MarketQueryService;
-import com.aghaz.orderbook.marketdata.dto.OrderBookSnapshot;
-import com.aghaz.orderbook.marketdata.dto.TradeHistoryRow;
-import org.springframework.web.bind.annotation.*;
-
+import com.aghaz.orderbook.marketdata.app.*;
 import java.util.List;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api")
 public class MarketDataController {
+    private final MarketQueryService market;
 
-    private final MarketQueryService queries;
-
-    public MarketDataController(MarketQueryService queries) {
-        this.queries = queries;
+    public MarketDataController(MarketQueryService market) {
+        this.market = market;
     }
 
-    @GetMapping("/orderbook/{instrument}")
-    public OrderBookSnapshot orderBook(@PathVariable String instrument) {
-        return queries.snapshot(instrument);
+    /** All instruments at a glance. */
+    @GetMapping("/markets")
+    public List<Market.Summary> markets() {
+        return market.summaries();
     }
 
-    @GetMapping("/trades/{instrument}")
-    public List<TradeHistoryRow> trades(@PathVariable String instrument) {
-        return queries.trades(instrument);
+    @GetMapping("/orderbook/{symbol}")
+    public Market.View book(@PathVariable String symbol) {
+        return market.view(symbol);
+    }
+
+    @GetMapping("/bars/{symbol}")
+    public List<Market.Bar> bars(@PathVariable String symbol, @RequestParam(defaultValue = "20") int size, @RequestParam(defaultValue = "80") int count) {
+        return market.bars(symbol, Math.clamp(size, 1, 500), Math.clamp(count, 1, 300));
     }
 }

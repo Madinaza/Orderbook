@@ -8,8 +8,6 @@ public record TradeResponse(
         String instrument,
         long buyOrderId,
         long sellOrderId,
-        long buyTraderId,
-        long sellTraderId,
         BigDecimal price,
         long quantity,
         Instant executedAt,

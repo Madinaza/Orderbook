@@ -15,6 +15,7 @@ public class InstrumentEntity {
     private String unit;
     private BigDecimal tickSize;
     private BigDecimal referencePrice;
+    @Setter
     private boolean halted;
 
     public boolean isOnTick(BigDecimal price) {

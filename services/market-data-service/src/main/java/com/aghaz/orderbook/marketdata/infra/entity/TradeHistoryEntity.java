@@ -43,4 +43,7 @@ public class TradeHistoryEntity {
 
     @Column(name = "executed_at", nullable = false)
     private Instant executedAt;
+
+    @Column(name = "taker_side", length = 8)
+    private String takerSide;
 }

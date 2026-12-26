@@ -46,16 +46,7 @@ class OrderCommandServiceIntegrationTest {
 
     @Test
     void place_shouldPersistTradeAndAudit_whenMatchingRestingOrder() {
-        LimitOrderEntity restingSell = limitOrderRepo.save(
-                LimitOrderEntity.place(
-                        2L,
-                        "AAPL",
-                        Side.SELL,
-                        OrderType.LIMIT,
-                        new BigDecimal("100.00"),
-                        5
-                )
-        );
+        var restingSell = orderCommandService.place(2L, new PlaceOrderRequest("AAPL", Side.SELL, OrderType.LIMIT, new BigDecimal("100.00"), 5));
 
         var response = orderCommandService.place(
                 1L,
@@ -71,7 +62,7 @@ class OrderCommandServiceIntegrationTest {
         assertNotNull(response.id());
         assertEquals("FILLED", response.status());
 
-        LimitOrderEntity updatedSell = limitOrderRepo.findById(restingSell.getId()).orElseThrow();
+        LimitOrderEntity updatedSell = limitOrderRepo.findById(restingSell.id()).orElseThrow();
         assertEquals(2, updatedSell.getOpenQty());
 
         List<TradeFillEntity> trades = tradeFillRepo.findTop100ByInstrumentOrderByExecutedAtDesc("AAPL");
@@ -88,16 +79,7 @@ class OrderCommandServiceIntegrationTest {
 
     @Test
     void replace_shouldWorkAfterPartialFill_whenNewQtyExceedsFilledQty() {
-        limitOrderRepo.save(
-                LimitOrderEntity.place(
-                        2L,
-                        "AAPL",
-                        Side.SELL,
-                        OrderType.LIMIT,
-                        new BigDecimal("100.00"),
-                        4
-                )
-        );
+        orderCommandService.place(2L, new PlaceOrderRequest("AAPL", Side.SELL, OrderType.LIMIT, new BigDecimal("100.00"), 4));
 
         var response = orderCommandService.place(
                 1L,

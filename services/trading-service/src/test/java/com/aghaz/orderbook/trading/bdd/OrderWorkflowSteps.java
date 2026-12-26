@@ -47,16 +47,7 @@ public class OrderWorkflowSteps {
 
     @Given("a resting SELL order for {word} at {double} quantity {int}")
     public void a_resting_sell_order_for_instrument_at_price_quantity(String instrument, Double price, Integer quantity) {
-        limitOrderRepo.save(
-                LimitOrderEntity.place(
-                        2L,
-                        instrument,
-                        Side.SELL,
-                        OrderType.LIMIT,
-                        BigDecimal.valueOf(price),
-                        quantity.longValue()
-                )
-        );
+        orderCommandService.place(2L, new PlaceOrderRequest(instrument, Side.SELL, OrderType.LIMIT, BigDecimal.valueOf(price), quantity.longValue()));
     }
 
     @When("trader {int} places a BUY LIMIT order for {word} at {double} quantity {int}")

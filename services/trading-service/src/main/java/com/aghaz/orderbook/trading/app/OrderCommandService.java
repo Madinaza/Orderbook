@@ -32,8 +32,10 @@ public class OrderCommandService {
     private final TradeFillRepo fills;
     private final TradingEventPublisher events;
     private final OrderAuditService audit;
+    private final Wallets wallets;
 
-    public OrderCommandService(InstrumentRepo instruments, LimitOrderRepo orders, TradeFillRepo fills, TradingEventPublisher events, OrderAuditService audit) {
+    public OrderCommandService(InstrumentRepo instruments, LimitOrderRepo orders, TradeFillRepo fills, TradingEventPublisher events, OrderAuditService audit, Wallets wallets) {
+        this.wallets = wallets;
         this.instruments = instruments;
         this.orders = orders;
         this.fills = fills;
@@ -56,7 +58,8 @@ public class OrderCommandService {
         order.queueAt(orders.nextPriority());
         orders.save(order);
         audit.recordPlaced(order);
-        match(order);
+        wallets.open(traderId);
+        match(order, setAside(order, new Wallets.Movements()));
         return OrderResponse.of(order);
     }
 
@@ -68,6 +71,7 @@ public class OrderCommandService {
         requirePrice(instrument, request.newLimitPrice());
         BigDecimal oldPrice = order.getLimitPrice();
         long oldQuantity = order.getOriginalQty();
+        var movements = release(order, new Wallets.Movements());
         try {
             boolean moves = order.getLimitPrice() != null && order.losesPriority(request.newLimitPrice(), request.newQuantity());
             order.replace(request.newLimitPrice(), request.newQuantity());
@@ -76,7 +80,7 @@ public class OrderCommandService {
             throw new BusinessRuleException(e.getMessage());
         }
         audit.recordReplaced(order, oldPrice, oldQuantity);
-        match(order);
+        match(order, setAside(order, movements));
         return OrderResponse.of(order);
     }
 
@@ -84,19 +88,22 @@ public class OrderCommandService {
     public OrderResponse cancel(long traderId, long orderId) {
         LimitOrderEntity order = lockOwned(traderId, orderId);
         if (order.getStatus() == OrderStatus.CANCELLED) return OrderResponse.of(order);
+        var movements = release(order, new Wallets.Movements());
         try {
             order.cancel();
         } catch (IllegalStateException e) {
             throw new BusinessRuleException(e.getMessage());
         }
+        wallets.apply(movements, traderId);
         audit.recordCancelled(order);
         publish(order);
         return OrderResponse.of(order);
     }
 
     /** Lets the order trade with what rests on the other side, and decides what happens to the rest of it. */
-    private void match(LimitOrderEntity order) {
+    private void match(LimitOrderEntity order, Wallets.Movements movements) {
         if (!order.isLive()) {
+            wallets.apply(movements, order.getTraderId());
             publish(order);
             return;
         }
@@ -112,20 +119,50 @@ public class OrderCommandService {
             order.applyFill(fill.quantity());
             other.applyFill(fill.quantity());
             touched.add(other);
+            settle(order.getSide() == Side.BUY ? order : other, order.getSide() == Side.BUY ? other : order, fill, movements);
             var trade = fills.save(new TradeFillEntity(fill.instrument(), fill.buyOrderId(), fill.sellOrderId(), fill.buyTraderId(), fill.sellTraderId(), fill.price(), fill.quantity(), fill.executedAt()));
-            audit.recordFill(order, fill.quantity());
-            audit.recordFill(other, fill.quantity());
-            events.tradeExecuted(new TradeExecutedEvent(UUID.randomUUID().toString(), trade.getInstrument(), trade.getBuyOrderId(), trade.getSellOrderId(), trade.getPrice(), trade.getQuantity(), trade.getExecutedAt()));
+            audit.recordFill(order, fill.quantity(), fill.price());
+            audit.recordFill(other, fill.quantity(), fill.price());
+            events.tradeExecuted(new TradeExecutedEvent(UUID.randomUUID().toString(), trade.getInstrument(), trade.getBuyOrderId(), trade.getSellOrderId(), trade.getPrice(), trade.getQuantity(), order.getSide().name(), trade.getExecutedAt()));
         }
-        if (incoming.stoppedBeforeSelfTrade()) cancelRemainder(order, CancelReason.SELF_TRADE);
-        else if (order.isLive() && order.getOrderType() == OrderType.MARKET) cancelRemainder(order, CancelReason.NO_LIQUIDITY);
+        if (incoming.stoppedBeforeSelfTrade()) cancelRemainder(order, CancelReason.SELF_TRADE, movements);
+        else if (order.isLive() && order.getOrderType() == OrderType.MARKET) cancelRemainder(order, CancelReason.NO_LIQUIDITY, movements);
+        wallets.apply(movements, order.getTraderId());
 
         touched.forEach(this::publish);
         publish(order);
         log.info("Matched order. orderId={}, instrument={}, side={}, status={}, counterparties={}", order.getId(), order.getInstrument(), order.getSide(), order.getStatus(), touched.size());
     }
 
-    private void cancelRemainder(LimitOrderEntity order, CancelReason reason) {
+    /** A buyer sets cash aside, a seller the material. A market buyer pays as it goes, because the price is not known before. */
+    private static Wallets.Movements setAside(LimitOrderEntity o, Wallets.Movements m) {
+        return m.setAside(o.getTraderId(), assetOf(o), heldFor(o));
+    }
+
+    private static Wallets.Movements release(LimitOrderEntity o, Wallets.Movements m) {
+        return m.setAside(o.getTraderId(), assetOf(o), heldFor(o).negate());
+    }
+
+    private static String assetOf(LimitOrderEntity o) {
+        return o.getSide() == Side.BUY ? Wallets.CASH : o.getInstrument();
+    }
+
+    private static BigDecimal heldFor(LimitOrderEntity o) {
+        var open = BigDecimal.valueOf(o.getOpenQty());
+        return o.getSide() == Side.SELL ? open : o.getOrderType() == OrderType.MARKET ? BigDecimal.ZERO : o.getLimitPrice().multiply(open);
+    }
+
+    private static void settle(LimitOrderEntity buy, LimitOrderEntity sell, TradeFill fill, Wallets.Movements m) {
+        BigDecimal quantity = BigDecimal.valueOf(fill.quantity()), paid = fill.price().multiply(quantity);
+        BigDecimal held = buy.getOrderType() == OrderType.MARKET ? BigDecimal.ZERO : buy.getLimitPrice().multiply(quantity);
+        m.add(buy.getTraderId(), Wallets.CASH, held.subtract(paid), held.negate()); // a better price than the limit comes back
+        m.add(buy.getTraderId(), fill.instrument(), quantity, BigDecimal.ZERO);
+        m.add(sell.getTraderId(), fill.instrument(), BigDecimal.ZERO, quantity.negate());
+        m.add(sell.getTraderId(), Wallets.CASH, paid, BigDecimal.ZERO);
+    }
+
+    private void cancelRemainder(LimitOrderEntity order, CancelReason reason, Wallets.Movements movements) {
+        release(order, movements);
         long quantity = order.getOpenQty();
         order.cancel(reason);
         audit.recordRemainderCancelled(order, quantity);

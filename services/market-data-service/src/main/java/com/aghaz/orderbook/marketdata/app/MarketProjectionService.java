@@ -58,6 +58,7 @@ public class MarketProjectionService {
         t.setSellOrderId(e.sellOrderId());
         t.setPrice(e.price());
         t.setQuantity(e.quantity());
+        t.setTakerSide(e.takerSide());
         t.setExecutedAt(e.executedAt());
 
         tradeHistory.save(t);

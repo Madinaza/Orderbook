@@ -8,5 +8,4 @@ import java.util.Optional;
 
 public interface TradeHistoryRepo extends JpaRepository<TradeHistoryEntity, Long> {
     Optional<TradeHistoryEntity> findByEventId(String eventId);
-    List<TradeHistoryEntity> findTop100ByInstrumentOrderByExecutedAtDesc(String instrument);
 }

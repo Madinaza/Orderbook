@@ -2,6 +2,7 @@ package com.aghaz.orderbook.trading.api;
 
 import com.aghaz.orderbook.trading.domain.OrderType;
 import com.aghaz.orderbook.trading.domain.Side;
+import com.aghaz.orderbook.trading.dto.PlaceOrderRequest;
 import com.aghaz.orderbook.trading.infra.entity.LimitOrderEntity;
 import com.aghaz.orderbook.trading.infra.repo.LimitOrderRepo;
 import com.aghaz.orderbook.trading.infra.repo.OrderAuditLogRepo;
@@ -40,6 +41,9 @@ class TradingApiFlowIntegrationTest {
     ObjectMapper objectMapper;
 
     @Autowired
+    com.aghaz.orderbook.trading.app.OrderCommandService orderCommandService;
+
+    @Autowired
     LimitOrderRepo limitOrderRepo;
 
     @Autowired
@@ -64,16 +68,7 @@ class TradingApiFlowIntegrationTest {
 
     @Test
     void traderWorkflow_shouldPlaceOrderViewOrdersViewEventsAndViewTradeHistory() throws Exception {
-        limitOrderRepo.save(
-                LimitOrderEntity.place(
-                        2L,
-                        "AAPL",
-                        Side.SELL,
-                        OrderType.LIMIT,
-                        new BigDecimal("100.00"),
-                        5
-                )
-        );
+        orderCommandService.place(2L, new PlaceOrderRequest("AAPL", Side.SELL, OrderType.LIMIT, new BigDecimal("100.00"), 5));
 
         String placeResponse = mvc.perform(post("/api/orders")
                         .header("Authorization", "Bearer trader-token")
