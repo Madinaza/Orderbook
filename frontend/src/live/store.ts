@@ -17,12 +17,14 @@ interface S {
   draft: Draft
   /** Price level under the pointer, shared by the scene and the table. */
   hover: string | null
+  /** Whether the assistant is switched on, and what it is asked: null when its sheet is closed, empty when nothing is asked yet. */
+  clerk: boolean; asking: { question: string } | null
   reduced: boolean; webgl: boolean; tier: 'high' | 'low'
   set: (p: Partial<S>) => void
 }
 export const useStore = create<S>((set) => ({
   place: read(location.pathname), views: {}, lines: {}, instruments: {}, live: false, loaded: false, down: null, who: session.who(), wallet: null, open: [],
-  draft: { side: 'BUY', type: 'LIMIT', price: '', quantity: '10' }, hover: null, reduced: false, webgl: true, tier: 'high', set: (p) => set(p),
+  draft: { side: 'BUY', type: 'LIMIT', price: '', quantity: '10' }, hover: null, clerk: false, asking: null, reduced: false, webgl: true, tier: 'high', set: (p) => set(p),
 }))
 export const S = useStore.getState
 
@@ -52,7 +54,7 @@ export async function load() {
   } catch (e) { S().set({ down: (e as Error).message }) }
 }
 export function start(): () => void {
-  void load(); void refreshMine()
+  void load(); void refreshMine(); call<{ on: boolean }>('GET', '/assistant').then((a) => S().set({ clerk: a.on }), () => {})
   const stop = listen((v) => { S().set({ views: { ...S().views, [v.symbol]: v } }); mineMoved(v) }, (live) => { if (live && !S().live && S().loaded) void load(); S().set({ live }) })
   // The house traders only work while somebody watches.
   const watch = () => { if (!document.hidden) void fetch('/api/presence', { method: 'POST' }).catch(() => {}) }

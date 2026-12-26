@@ -28,7 +28,7 @@ function TradeList({ view }: { view: View | undefined }) {
   )
 }
 export function OpenOrder({ o, w, name }: { o: Mine; w: World; name?: boolean }) {
-  const [edit, setEdit] = useState(false), [price, setPrice] = useState(String(o.limitPrice)), [quantity, setQuantity] = useState(String(o.originalQty)), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const clerk = useStore((s) => s.clerk), [edit, setEdit] = useState(false), [price, setPrice] = useState(String(o.limitPrice)), [quantity, setQuantity] = useState(String(o.originalQty)), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const run = async (f: () => Promise<unknown>) => { setBusy(true); setError(''); try { await f(); setEdit(false) } catch (e) { setError((e as Error).message) } finally { setBusy(false); void refreshMine() } }
   return (
     <li className="mine">
@@ -38,7 +38,7 @@ export function OpenOrder({ o, w, name }: { o: Mine; w: World; name?: boolean })
           <label>Total<input inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ''))} /></label><label>Price<input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(',', '.'))} /></label>
           <button disabled={busy}>Save</button><button type="button" onClick={() => setEdit(false)}>Leave it</button>
         </form>
-      ) : <div><button disabled={busy} onClick={() => setEdit(true)}>Change</button><button disabled={busy} onClick={() => run(() => call('POST', `/orders/${o.id}/cancel`))}>Cancel</button></div>}
+      ) : <div><button disabled={busy} onClick={() => setEdit(true)}>Change</button><button disabled={busy} onClick={() => run(() => call('POST', `/orders/${o.id}/cancel`))}>Cancel</button>{clerk && <button onClick={() => S().set({ asking: { question: `Why does my order #${o.id} still wait?` } })}>Why does it wait?</button>}</div>}
       {error && <p className="problem" role="alert">{error}</p>}
     </li>
   )

@@ -2,3 +2,4 @@
 create database auth;
 create database trading;
 create database market;
+create database assistant;

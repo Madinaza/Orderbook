@@ -47,7 +47,8 @@ class HouseTradersTest {
         jdbc.update("update trade_fill set executed_at = now() - interval '3 hours'");
         jdbc.update("update limit_order set updated_at = now() - interval '3 hours'");
         house.forget();
-        assertThat(jdbc.queryForObject("select count(*) from trade_fill where buy_trader_id < 0 and sell_trader_id < 0", Integer.class)).isZero();
+        // Only the old ones: the house may go on trading in the background while this runs.
+        assertThat(jdbc.queryForObject("select count(*) from trade_fill where buy_trader_id < 0 and sell_trader_id < 0 and executed_at < now() - interval '2 hours'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from trade_fill where buy_trader_id = 7", Integer.class)).isPositive();
         assertThat(jdbc.queryForObject("select count(*) from limit_order where trader_id = 7", Integer.class)).isOne();
     }

@@ -29,13 +29,36 @@ export const session = {
     } catch { return null }
   },
 }
-export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function send(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   let r: Response
   try {
-    r = await fetch(`/api${path}`, { method, headers: { ...(body !== undefined && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: body === undefined ? undefined : JSON.stringify(body) })
-  } catch { throw new Problem(0, 'The exchange cannot be reached. Check your connection and try again.') }
-  if (r.ok) return (r.status === 204 ? undefined : await r.json()) as T
+    r = await fetch(`/api${path}`, { method, signal, headers: { ...(body !== undefined && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: body === undefined ? undefined : JSON.stringify(body) })
+  } catch (e) { if (signal?.aborted) throw e; throw new Problem(0, 'The exchange cannot be reached. Check your connection and try again.') }
+  if (r.ok) return r
   const p = (await r.json().catch(() => ({}))) as { message?: string; detail?: string }
   if (r.status === 401 && token) session.set(null)
-  throw new Problem(r.status, r.status === 429 ? 'Too many tries at once. Wait a minute and try again.' : r.status === 401 ? (path === '/auth/login' ? 'The name or the password is wrong.' : 'Sign in again to carry on.') : p.message ?? p.detail ?? (r.status >= 500 ? 'Something failed on our side. Try again in a moment.' : 'That did not work.'))
+  throw new Problem(r.status, r.status === 429 ? p.detail ?? 'Too many tries at once. Wait a minute and try again.' : r.status === 401 ? (path === '/auth/login' ? 'The name or the password is wrong.' : 'Sign in again to carry on.') : p.message ?? p.detail ?? (r.status >= 500 ? 'Something failed on our side. Try again in a moment.' : 'That did not work.'))
+}
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const r = await send(method, path, body)
+  return (r.status === 204 ? undefined : await r.json()) as T
+}
+
+export type Said = { event: 'step' | 'text' | 'problem'; text: string } | { event: 'done'; orders: number[]; unknown: number[]; left: number }
+/** Cuts a stream of server-sent events into whole ones. A piece of the network can end anywhere, also inside a letter. */
+export function reader() {
+  let rest = ''
+  const text = new TextDecoder()
+  return (piece: Uint8Array): Said[] => {
+    const parts = (rest + text.decode(piece, { stream: true })).split('\n\n')
+    rest = parts.pop()!
+    return parts.flatMap((p) => {
+      const of = (name: string) => p.split('\n').filter((l) => l.startsWith(name)).map((l) => l.slice(name.length)).join('\n'), event = of('event:').trim(), data = of('data:')
+      return event && data ? [{ event, ...(JSON.parse(data) as object) } as Said] : []
+    })
+  }
+}
+export async function ask(body: { question: string; room?: string; before: { question: string; answer: string }[] }, hear: (s: Said) => void, signal: AbortSignal) {
+  const from = (await send('POST', '/assistant', body, signal)).body!.getReader(), read = reader()
+  for (;;) { const { done, value } = await from.read(); if (done) return; read(value).forEach(hear) }
 }
