@@ -58,7 +58,7 @@ Other decisions:
 ./mvnw test
 ```
 
-69 tests. Those that touch a database or a broker start a real one in a container, so Docker has to run. With the system up, `node tools/e2e.mjs` checks 15 things from the outside, through nginx, the gateway, Kafka and the live connection.
+69 tests. Those that touch a database or a broker start a real one in a container, so Docker has to run. With the system up, `node tools/e2e.mjs` checks 16 things from the outside, through nginx, the gateway, Kafka and the live connection.
 
 ## Limits
 
