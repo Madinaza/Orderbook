@@ -1,0 +1,47 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: assistant-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5437/assistant}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari.maximum-pool-size: 4
+  security.oauth2.resourceserver.jwt:
+    jwk-set-uri: ${JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+  http.clients:
+    connect-timeout: 2s
+    read-timeout: 5s
+  mvc:
+    problemdetails.enabled: true
+    async.request-timeout: 2m
+  ai:
+    model.chat: none # built in Assistant, and only if there is a key
+    tools.limits:
+      max-total-tool-calls: 12
+      max-calls-per-tool-default: 8
+    mcp.server:
+      name: six-rooms
+      version: 1.0.0
+      protocol: STATELESS
+      streamable-http.mcp-endpoint: /api/mcp
+      instructions: Six Rooms is a practice exchange with play money. These tools show the orders, trades and wallet of the person whose token you use, and the public markets. They cannot place, change or cancel anything.
+
+management.endpoints.web.exposure.include: health
+
+app:
+  trading-url: ${TRADING_URL:http://localhost:8082}
+  market-url: ${MARKET_URL:http://localhost:8083}
+  claude:
+    key: ${ANTHROPIC_API_KEY:}
+    url: ${ANTHROPIC_URL:https://api.anthropic.com}
+    model: ${ASSISTANT_MODEL:claude-opus-5-6}
+    effort: ${ASSISTANT_EFFORT:medium}
+    max-tokens: 4000
+    prices: { input: 4, output: 20, cache-read: 0.20, cache-write: 5 }
+  limits:
+    questions-per-day: ${ASSISTANT_QUESTIONS:20}
+    dollars-per-day: ${ASSISTANT_DOLLARS:2.00}
+    held-per-question: 0.20
