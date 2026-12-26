@@ -7,7 +7,7 @@ spring:
   cloud:
     gateway:
       server:
-        webflux:
+        webmvc:
           routes:
             - id: auth
               uri: http://auth-service:8081
@@ -43,10 +43,6 @@ spring:
               uri: http://market-data-service:8083
               predicates:
                 - Path=/api/trades/**
-
-eureka:
-  client:
-    enabled: false
 
 management:
   endpoints:
