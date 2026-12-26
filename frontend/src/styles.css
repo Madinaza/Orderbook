@@ -1,12 +1,12 @@
 :root {
   --wall: #6cc0f2; --sky: #e3f4ff; --accent: #d93a1c; --onAccent: #fff; --ink: #06283f; --panel: #e1f2fd; --panel2: #c4e4f9; --text: #06283f; --soft: #2c566f;
   --ribbon: 5.5rem; --top: 4rem; --out: cubic-bezier(.16, 1, .3, 1);
-  font: 400 1rem/1.45 'Anybody Variable', system-ui, sans-serif; font-stretch: 92%; font-variant-numeric: tabular-nums; color: var(--text); background: var(--sky);
+  font: 400 1rem/1.45 'Anybody Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--text); background: var(--sky);
   -webkit-text-size-adjust: 100%; accent-color: var(--accent);
 }
 *, ::before, ::after { box-sizing: border-box }
 body, h1, h2, p, ul, ol, figure, fieldset, table { margin: 0; padding: 0; border: 0 }
-body { min-height: 100svh; background: var(--sky) }
+body { font-stretch: 92%; min-height: 100svh; background: var(--sky) }
 button, input, select { font: inherit; font-stretch: inherit; color: inherit; border-radius: 0 }
 button { cursor: pointer; background: none; border: 0; touch-action: manipulation }
 button:disabled { cursor: default; opacity: .5 }
