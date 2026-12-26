@@ -44,7 +44,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                         // public market-style trade endpoint only for instrument path
-                        .requestMatchers(HttpMethod.GET, "/api/trades/{instrument}").permitAll()
 
                         .anyRequest().denyAll()
                 )

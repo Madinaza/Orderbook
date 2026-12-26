@@ -5,7 +5,7 @@ spring:
   application:
     name: api-gateway
   cloud.gateway.server.webmvc:
-    routes: # the first match wins, so /api/trades/mine goes to the trading service
+    routes:
       - id: auth
         uri: ${AUTH_URL:http://localhost:8081}
         predicates: ["Path=/api/auth/**"]
@@ -14,6 +14,6 @@ spring:
         predicates: ["Path=/api/orders/**,/api/admin/**,/api/system/**,/api/instruments,/api/wallet,/api/presence,/api/trades/mine"]
       - id: market
         uri: ${MARKET_URL:http://localhost:8083}
-        predicates: ["Path=/api/orderbook/**,/api/markets,/api/bars/**,/api/trades/**"]
+        predicates: ["Path=/api/orderbook/**,/api/markets,/api/bars/**"]
 
 management.endpoints.web.exposure.include: health

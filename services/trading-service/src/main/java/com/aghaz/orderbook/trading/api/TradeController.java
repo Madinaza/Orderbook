@@ -44,17 +44,6 @@ public class TradeController {
         );
     }
 
-    @GetMapping("/{instrument}")
-    public PagedResponse<TradeResponse> byInstrument(
-            @PathVariable String instrument,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "executedAt") String sortBy,
-            @RequestParam(defaultValue = "desc") String sortDirection
-    ) {
-        return tradeQueryService.byInstrument(instrument, page, size, sortBy, sortDirection);
-    }
-
     private static long traderId(Authentication auth) {
         return Long.parseLong(auth.getName());
     }
