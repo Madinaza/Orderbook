@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { call, session } from '../live/api'
 import { go, refreshMine, S } from '../live/store'
-import { rig } from '../scene/rig'
+import { rig } from '../scene/state'
 import { WORLDS } from '../worlds'
 
 export async function enterAsGuest() {

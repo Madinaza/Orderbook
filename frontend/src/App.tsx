@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { go, S, start, useStore } from './live/store'
-import { rig } from './scene/rig'
+import { rig } from './scene/state'
 import { Desk } from './ui/Desk'
 import { Enter } from './ui/Enter'
 import { Home } from './ui/Home'

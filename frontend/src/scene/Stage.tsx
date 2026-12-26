@@ -6,7 +6,8 @@ import * as THREE from 'three'
 import { S, useStore } from '../live/store'
 import { between, paint, WORLDS } from '../worlds'
 import { Book, COLUMNS, FIRST, PITCH } from './book'
-import { drive, rig, type Shot } from './rig'
+import { drive, type Shot } from './rig'
+import { rig } from './state'
 import { room, SUN, TABLE, W, type Kit } from './rooms'
 
 class Smear extends Effect {

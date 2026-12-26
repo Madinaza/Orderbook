@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { change, levels, money, useStore } from '../live/store'
-import { rig } from '../scene/rig'
+import { rig } from '../scene/state'
 import { WORLDS } from '../worlds'
 import { Change, Link } from './bits'
 
