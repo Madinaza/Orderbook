@@ -9,6 +9,10 @@
     </parent>
     <artifactId>assistant-service</artifactId>
 
+    <properties>
+        <excludedGroups>eval</excludedGroups> <!-- they ask the real model and cost money -->
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>

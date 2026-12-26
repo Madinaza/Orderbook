@@ -7,6 +7,8 @@ import { between, contrast, mix, WORLDS } from '../src/worlds'
 vi.hoisted(() => Object.assign(globalThis, { location: { pathname: '/' }, sessionStorage: { getItem: () => null } }))
 const view = { asks: [{ id: 1, price: 10, open: 5 }, { id: 2, price: 10, open: 5 }, { id: 3, price: 11, open: 20 }], bids: [{ id: 4, price: 9, open: 8 }, { id: 5, price: 8, open: 4 }] }
 
+import { reader } from '../src/live/api'
+
 describe('what an order would do', () => {
   it('takes the best prices first and waits with the rest', () => {
     expect(estimate(view, 'BUY', 'LIMIT', 10, 15)).toEqual({ now: 10, cost: 100, average: 10, waits: 5, ahead: 0, lost: 0 })
@@ -40,4 +42,15 @@ describe('colours', () => {
     for (let p = 0; p <= 5; p += 0.02) { const c = between(p); expect(contrast(c.text, c.panel), String(p)).toBeGreaterThan(4.5); expect(contrast(c.onAccent, c.accent), `button at ${p.toFixed(2)}`).toBeGreaterThan(3) }
   })
   it('do not turn grey halfway', () => { expect(mix('#6cc0f2', '#b9a2ea', 0)).toBe('#6cc0f2'); expect(mix('#6cc0f2', '#b9a2ea', 0.5)).toMatch(/^#[0-9a-f]{6}$/) })
+})
+
+describe('the stream of an answer', () => {
+  it('survives being cut anywhere, even inside a letter', () => {
+    const bytes = new TextEncoder().encode('event:step\ndata:{"text":"Reading order #7"}\n\nevent:text\ndata:{"text":"Fiyat düştü €"}\n\nevent:done\ndata:{"orders":[7],"unknown":[],"left":4}\n\n')
+    for (const size of [1, 2, 7, 64, 999]) {
+      const read = reader(), out = []
+      for (let i = 0; i < bytes.length; i += size) out.push(...read(bytes.slice(i, i + size)))
+      expect(out).toEqual([{ event: 'step', text: 'Reading order #7' }, { event: 'text', text: 'Fiyat düştü €' }, { event: 'done', orders: [7], unknown: [], left: 4 }])
+    }
+  })
 })

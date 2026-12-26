@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { go, S, start, useStore } from './live/store'
 import { rig } from './scene/state'
+import { Ask } from './ui/Ask'
 import { Desk } from './ui/Desk'
 import { Enter } from './ui/Enter'
 import { Home } from './ui/Home'
@@ -23,14 +24,15 @@ class Safe extends Component<{ children: ReactNode }, { broken: boolean }> {
 }
 
 function Top() {
-  const who = useStore((s) => s.who), page = useStore((s) => s.place.page)
+  const who = useStore((s) => s.who), page = useStore((s) => s.place.page), clerk = useStore((s) => s.clerk), asking = useStore((s) => s.asking)
   return (
     <header className={`top ${page}`}>
       <Link to="/" className="mark">Six Rooms</Link>
       <nav aria-label="Main">
         {who && <><Link to="/wallet" current={page === 'wallet'}>Wallet</Link><Link to="/orders" current={page === 'orders'}>Orders</Link></>}
+        {who && clerk && <button aria-expanded={!!asking} onClick={() => S().set({ asking: asking ? null : { question: '' } })}>Ask</button>}
         {who?.admin && <Link to="/desk" current={page === 'desk'}>Desk</Link>}
-        {who ? <button className="plain" title={`Signed in as ${who.name}`} onClick={() => { session.set(null); S().set({ who: null, wallet: null, open: [] }); go('/') }}>Sign out</button> : <Link to="/enter" current={page === 'enter'}>Sign in</Link>}
+        {who ? <button className="plain" title={`Signed in as ${who.name}`} onClick={() => { session.set(null); S().set({ who: null, wallet: null, open: [], asking: null }); go('/') }}>Sign out</button> : <Link to="/enter" current={page === 'enter'}>Sign in</Link>}
       </nav>
     </header>
   )
@@ -70,6 +72,7 @@ export default function App() {
         {place.page === 'desk' && <Desk />}
         {place.page === 'enter' && <Enter />}
       </main>
+      <Ask />
       <Ribbon />
       <div className="notes" role="status">
         {down && <p>{down} <button onClick={() => location.reload()}>Try again</button></p>}

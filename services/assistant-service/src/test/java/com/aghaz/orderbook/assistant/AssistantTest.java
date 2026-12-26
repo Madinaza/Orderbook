@@ -108,8 +108,8 @@ class AssistantTest {
 
     @Test
     void tells_the_model_when_an_order_belongs_to_somebody_else() throws Exception {
-        claude.looks("order", "{\"id\": 999}").says("I cannot see that order.");
-        ask("7", "What about 999?");
+        claude.looks("order", "{\"id\": 999}").says("I cannot see #999.");
+        assertThat(events(ask("7", "What about 999?")).getLast()).isEqualTo("done [] [] 4"); // the number is theirs, not made up
         assertThat(claude.requests.get(1).path("messages").get(2).toString()).contains("does not belong to this person");
     }
 

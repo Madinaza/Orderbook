@@ -32,7 +32,7 @@ public class Assistant {
     public sealed interface Event {
         record Step(String text) implements Event {}
         record Text(String text) implements Event {}
-        /** orders: those the answer names. unknown: those it names although no tool has shown them. */
+        /** orders: those the answer names. unknown: those it names although neither a tool nor the question has shown them. */
         record Done(List<Long> orders, List<Long> unknown, int left) implements Event {}
         record Problem(String text) implements Event {}
     }
@@ -40,7 +40,7 @@ public class Assistant {
     private static class TooMuchLooking extends RuntimeException {}
 
     private static final Logger log = LoggerFactory.getLogger(Assistant.class);
-    private static final Pattern ORDER = Pattern.compile("#(\\d{1,18})");
+    private static final Pattern ORDER = Pattern.compile("#(\\d{1,18})"), NUMBER = Pattern.compile("\\d{1,18}");
 
     private final ChatClient claude;
     private final Exchange exchange;
@@ -91,19 +91,20 @@ public class Assistant {
             .mapNotNull(r -> r.getResult().getOutput().getText())
             .filter(t -> !t.isEmpty()).doOnNext(said::append)
             .<Event>map(Event.Text::new)
-            .concatWith(Mono.fromSupplier(() -> end(said.toString(), tools.seen(), reason.get(), held.left())))
+            .concatWith(Mono.fromSupplier(() -> end(question, said.toString(), tools.seen(), reason.get(), held.left())))
             .onErrorResume(e -> Mono.just(new Event.Problem(sorry(e))));
         var paid = new AtomicBoolean();
         return Flux.merge(steps.asFlux(), answer.doFinally(x -> steps.tryEmitComplete())) // also when the reader leaves early
             .doFinally(x -> { if (paid.compareAndSet(false, true)) budget.settle(held, meter.micros()); });
     }
 
-    private static Event end(String said, Set<Long> seen, FinishReasonCategory reason, int left) {
+    private static Event end(String question, String said, Set<Long> seen, FinishReasonCategory reason, int left) {
         if (reason == FinishReasonCategory.FILTERED) return new Event.Problem("I cannot help with that one. Try to ask it in another way.");
         if (reason == FinishReasonCategory.TRUNCATED) return new Event.Problem("That answer became too long and stops here. Try a narrower question.");
         if (said.isBlank()) return new Event.Problem("No answer came back. Try to ask it in another way.");
         var named = ORDER.matcher(said).results().map(m -> Long.valueOf(m.group(1))).distinct().toList();
-        return new Event.Done(named.stream().filter(seen::contains).toList(), named.stream().filter(n -> !seen.contains(n)).toList(), left);
+        var given = NUMBER.matcher(question).results().map(m -> Long.valueOf(m.group())).toList(); // "I cannot see #999" is a fine answer to a question about 999
+        return new Event.Done(named.stream().filter(seen::contains).toList(), named.stream().filter(n -> !seen.contains(n) && !given.contains(n)).toList(), left);
     }
 
     private static String sorry(Throwable e) {

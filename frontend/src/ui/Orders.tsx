@@ -6,7 +6,7 @@ import { Link, useLoad, when } from './bits'
 import { OpenOrder } from './RoomPage'
 import { many } from './Ticket'
 
-const state = (o: Mine) => {
+export const state = (o: Mine) => {
   const rest = o.originalQty - o.filledQty
   if (o.status === 'FILLED') return 'Done'
   if (o.status === 'NEW') return 'Waiting'

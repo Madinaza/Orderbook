@@ -57,4 +57,12 @@ if (seed) {
   await halt(true); const refused = await call('POST', '/api/orders', guest, { instrument: 'COPPER', side: 'BUY', orderType: 'LIMIT', limitPrice: 1, quantity: 1 }); await halt(false)
   check('a paused market takes no orders, and opens again', refused.status >= 400 && refused.status < 500 && (await call('GET', '/api/instruments')).body.find((i) => i.symbol === 'COPPER').halted === false, refused)
 }
+// The assistant costs money to ask, so these checks only use the tools it looks things up with.
+check('it says whether the assistant is on', typeof (await call('GET', '/api/assistant')).body?.on === 'boolean')
+check('and wants a sign-in before it answers', (await call('POST', '/api/assistant', null, { question: 'Hello?' })).status === 401)
+const mcp = async (token, method, params = {}) => { const r = await fetch(`${base}/api/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }); return { status: r.status, result: r.ok ? (await r.json()).result : null } }
+check('other AI programs need a token too', (await mcp(null, 'tools/list')).status === 401)
+const tools = (await mcp(guest, 'tools/list')).result?.tools; check('they get seven tools that only look', tools?.length === 7 && tools.every((t) => t.annotations.readOnlyHint === true), tools?.map((t) => t.name))
+const told = JSON.parse((await mcp(guest, 'tools/call', { name: 'order', arguments: { id: waiting.id } })).result?.content[0].text ?? '{}'); check('which show a person their own order', told.order?.id === waiting.id, told)
+const foreign = (await mcp(guest, 'tools/call', { name: 'order', arguments: { id: bid.id } })).result; check('and nobody else\'s', foreign?.isError === true && !foreign.content[0].text.includes('SALT'), foreign)
 ws.close(); console.log(failed ? `${failed} check(s) failed` : 'all checks passed'); process.exit(failed ? 1 : 0)

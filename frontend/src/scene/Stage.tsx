@@ -48,7 +48,7 @@ function Room({ index, digits }: { index: number; digits: THREE.Texture }) {
       <mesh position={[0, 1.4, -TABLE.front - 0.3]}
         onPointerMove={(e) => { if (S().place.page === 'room') { const h = column(e.point.x - index * W); if (h !== S().hover) S().set({ hover: h }) } }}
         onPointerOut={() => S().hover && S().set({ hover: null })}
-        onClick={(e) => { const h = S().place.page === 'room' ? column(e.point.x - index * W) : null; if (h && e.delta < 6) S().set({ draft: { ...S().draft, type: 'LIMIT', price: h.split(':')[1] } }) }}>
+        onClick={(e) => { const h = S().place.page === 'room' ? column(e.point.x - index * W) : null; if (h && e.delta < 6) S().set({ draft: { ...S().draft, type: 'LIMIT', price: Number(h.split(':')[1]).toFixed(2) } }) }}>
         <planeGeometry args={[TABLE.half * 2, 2.8]} />
         <meshBasicMaterial colorWrite={false} depthWrite={false} transparent />
       </mesh>
